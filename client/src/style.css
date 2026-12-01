@@ -117,6 +117,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .main{padding:clamp(24px,4vw,56px)}
 aside{box-shadow:8px 0 32px #00000012}
 .brand svg{width:34px;height:34px;padding:6px;border-radius:10px;background:#c79b4118}
+.brand-logo{display:block;width:130px;height:72px;object-fit:contain;border-radius:0}
+.welcome-logo{display:block;width:170px;height:84px;object-fit:contain;border-radius:0}
+.app > aside > .brand{width:100%;justify-content:center;margin:0 0 42px}
 .nav{border:1px solid transparent;transition:background-color .2s ease,color .2s ease,border-color .2s ease,transform .2s ease}
 .nav.active{box-shadow:inset 2px 0 #c79b41}
 .nav:hover{transform:translateX(2px)}

@@ -78,14 +78,11 @@ a:focus-visible {
 }
 
 .brand-mark {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border: 1px solid #d3a94e80;
-  border-radius: 11px;
-  color: #e4be6c;
-  font-weight: 800;
+  display: block;
+  width: 104px;
+  height: 58px;
+  object-fit: contain;
+  border-radius: 0;
 }
 
 .site-header nav {

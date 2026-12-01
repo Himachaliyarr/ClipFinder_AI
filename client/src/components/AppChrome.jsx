@@ -5,7 +5,6 @@ import {
   Bell,
   Eye,
   EyeOff,
-  Film,
   History,
   Moon,
   RefreshCw,
@@ -41,7 +40,7 @@ export function LoginScreen({ theme, onToggleTheme, onLogin, error }) {
       <ThemeToggle theme={theme} onToggle={onToggleTheme} />
       <section className="login-intro" aria-label="ClipFinder AI">
         <div className="brand">
-          <Film /> ClipFinder <b>AI</b>
+          <img className="brand-logo" src="/clipfinder-logo.png" alt="" />
         </div>
         <span className="login-eyebrow">YOUR CREATOR WORKSPACE</span>
         <h1>Long videos,<strong>ready-to-post clips.</strong></h1>
@@ -114,11 +113,8 @@ export function WelcomeScreen({ name }) {
     <div className="welcome-screen login-success-screen" role="status" aria-live="polite">
       <div className="welcome-brand-lockup">
         <div className="welcome-orb" aria-hidden="true">
-          <Film size={30} />
+          <img className="welcome-logo" src="/clipfinder-logo.png" alt="" />
         </div>
-        <h2 className="welcome-brand-title">
-          ClipFinder <strong>AI</strong>
-        </h2>
       </div>
       <div className="welcome-login-copy">
         <p className="welcome-kicker">
@@ -138,12 +134,9 @@ export function BrandIntroScreen({ theme }) {
     <main data-theme={theme}>
       <div className="welcome-screen brand-intro-screen" role="status" aria-live="polite">
         <div className="welcome-orb" aria-hidden="true">
-          <Film size={30} />
+          <img className="welcome-logo" src="/clipfinder-logo.png" alt="" />
         </div>
         <p className="welcome-kicker">YOUR CREATOR WORKSPACE</p>
-        <h2 className="brand-intro-title">
-          ClipFinder <strong>AI</strong>
-        </h2>
         <p className="welcome-subtitle">Find the moments worth sharing.</p>
         <div
           className="welcome-progress"
@@ -168,7 +161,7 @@ export function WorkspaceSidebar({
   return (
     <aside aria-label="Main navigation">
       <div className="brand">
-        <Film /> ClipFinder <b>AI</b>
+        <img className="brand-logo" src="/clipfinder-logo.png" alt="" />
       </div>
       <button
         className={page === "dashboard" && !showRecentPodcasts ? "nav active" : "nav"}
