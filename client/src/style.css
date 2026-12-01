@@ -34,6 +34,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .app[data-theme="light"]{background:#f4f6fa;color:#20242c}
 .app[data-theme="light"] aside{background:#fff;border-color:#e4e7ed;box-shadow:4px 0 24px #1720330a}
 .app[data-theme="light"] .brand{color:#242833}
+.app[data-theme="light"] .brand-logo{filter:drop-shadow(0 1px 0 #172033) drop-shadow(0 3px 7px #172033a6)}
 .app[data-theme="light"] .nav{color:#687080}
 .app[data-theme="light"] .nav.active,.app[data-theme="light"] .nav:hover{background:#f1eee7;color:#332b1c}
 .app[data-theme="light"] .sidefoot{color:#303642}
@@ -106,6 +107,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .app[data-theme="light"] .jobprogress,.app[data-theme="light"] .renderprogress,.app[data-theme="light"] .async-progress{color:#81621e}
 .app[data-theme="light"] .jobprogress progress,.app[data-theme="light"] .jobprogress progress::-webkit-progress-bar,.app[data-theme="light"] .indeterminate-progress{background:#e6e8ed}
 .login[data-theme="light"] .brand{color:#242833}
+.login[data-theme="light"] .brand-logo{filter:drop-shadow(0 1px 0 #172033) drop-shadow(0 3px 7px #172033a6)}
 .login[data-theme="light"] form{background:#fff;border:1px solid #e3e6ec;box-shadow:0 24px 70px #17203312}
 .login[data-theme="light"] h1{color:#20242c}
 .login[data-theme="light"] input{background:#f8f9fb;color:#252a34;border-color:#dfe3ea}
@@ -235,6 +237,7 @@ input[type=file]::file-selector-button{margin-right:10px;padding:8px 11px;border
 [data-theme="light"] .welcome-screen:before{border-color:#9a702525}
 [data-theme="light"] .welcome-screen:after{border-color:#9a70251a}
 [data-theme="light"] .welcome-orb{border-color:#b6873670;color:#9a7025;background:linear-gradient(145deg,#c79b412c,#c79b4108);box-shadow:0 0 70px #c79b4120}
+[data-theme="light"] .welcome-orb .welcome-logo{filter:drop-shadow(0 1px 0 #172033) drop-shadow(0 3px 7px #172033a6)}
 [data-theme="light"] .welcome-kicker{color:#81621e}
 [data-theme="light"] .welcome-screen h2{color:#242833}
 [data-theme="light"] .welcome-screen h2 strong{color:#9a7025}
