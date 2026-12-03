@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeSentenceEdits } from '../src/services/clipSentenceEdits.js';
+import { getClipBounds, normalizeSentenceEdits } from '../src/services/clipSentenceEdits.js';
+
+test('recovers invalid clip bounds from valid saved sentence edits', () => {
+  assert.deepEqual(getClipBounds({
+    start: 641,
+    end: 640,
+    sentenceEdits: [{ start: 706.315, end: 708.955 }],
+  }), {
+    start: 706.315,
+    end: 708.955,
+  });
+});
+
+test('does not recover invalid clip bounds without saved sentence edits', () => {
+  assert.throws(() => getClipBounds({ start: 10, end: 5 }), /Clip end must be greater than start/);
+});
 
 test('preserves the requested sentence order while validating source ranges', () => {
   assert.deepEqual(normalizeSentenceEdits([

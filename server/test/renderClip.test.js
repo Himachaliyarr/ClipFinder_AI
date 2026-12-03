@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { buildSentenceCameraPlan, getFinalRenderOptions, getProgressPercent, getRenderDimensions, getSpliceTransitions, parseFfmpegProgressLine, resolveRenderSources, runFfmpeg } from '../src/services/renderClip.js';
+import { buildSentenceCameraPlan, getAudioCrossfadeCurves, getFinalAudioFilter, getFinalRenderOptions, getProgressPercent, getRenderDimensions, getSpliceTransitions, getVideoFilter, parseFfmpegProgressLine, resolveRenderSources, runFfmpeg } from '../src/services/renderClip.js';
 
 test('parses FFmpeg timestamps and reports clamped whole-percent progress', () => {
   assert.equal(parseFfmpegProgressLine('out_time_us=5000000'), 5);
@@ -56,6 +56,22 @@ test('selects delivery codecs for MP4 and ProRes MOV renders', () => {
   assert.throws(() => getFinalRenderOptions('avi'), /Output format must be mp4 or mov/);
 });
 
+test('selects balanced, J-cut and L-cut audio crossfade curves', () => {
+  assert.deepEqual(getAudioCrossfadeCurves(), { first: 'tri', second: 'tri' });
+  assert.deepEqual(getAudioCrossfadeCurves('j-cut'), { first: 'tri', second: 'squ' });
+  assert.deepEqual(getAudioCrossfadeCurves('l-cut'), { first: 'squ', second: 'tri' });
+});
+
+test('builds safe crop filters and optional audio fade/normalization filters', () => {
+  assert.equal(getVideoFilter(1080, 1920), 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30');
+  assert.equal(getVideoFilter(1080, 1920, true), 'scale=1166:2074:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30');
+  assert.equal(
+    getFinalAudioFilter(20, true),
+    'afade=t=in:st=0:d=0.06,afade=t=out:st=19.94:d=0.06,loudnorm=I=-16:TP=-1.5:LRA=11',
+  );
+  assert.throws(() => getFinalAudioFilter(0), /Audio duration must be positive/);
+});
+
 test('crossfades adjacent kept ranges and shortens the transition for very short ranges', () => {
   const composition = getSpliceTransitions([0.8, 0.3, 1.2]);
   assert.deepEqual(composition.transitions.map(transition => transition.duration), [0.1, 0.1]);
@@ -83,6 +99,20 @@ test('builds the edited video plan in sentence order and uses the original camer
     { start: 5, end: 8, file: 'wide.mp4' },
     { start: 1, end: 3, file: 'host.mp4' },
   ]);
+});
+
+test('builds a sentence plan from saved edits when the stored clip trim is invalid', () => {
+  const plan = buildSentenceCameraPlan({
+    start: 641,
+    end: 640,
+    sentenceEdits: [{ start: 706.315, end: 708.955 }],
+  }, 'primary-camera.mp4');
+
+  assert.deepEqual(plan, [{
+    start: 0,
+    end: 708.955 - 706.315,
+    file: 'primary-camera.mp4',
+  }]);
 });
 
 test('uses and caches a downloaded YouTube video when a podcast has no uploaded video', async t => {

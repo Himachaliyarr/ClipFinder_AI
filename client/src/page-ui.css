@@ -122,6 +122,11 @@ summary:focus-visible {
   margin-top: 12px;
 }
 
+.clip .actions .clip-render-progress {
+  flex: 1 1 100%;
+  min-width: 100%;
+}
+
 .clip-edit-details {
   margin: 14px 0;
   padding: 12px 14px;
@@ -757,12 +762,18 @@ summary:focus-visible {
   line-height: 1.4;
 }
 
-.clip-preview-modal video {
+.clip-preview-modal video,
+.clip-preview-modal iframe {
   display: block;
   width: 100%;
   max-height: 68vh;
   margin: 16px auto;
   background: #000;
+}
+
+.clip-preview-modal iframe {
+  aspect-ratio: 16 / 9;
+  border: 0;
 }
 
 .notification-center {
@@ -1828,6 +1839,51 @@ a:focus-visible {
   gap: 6px;
   min-width: 0;
   color: #b6b7bb;
+}
+
+.render-settings-panel {
+  margin: 16px 0;
+  padding: 12px 14px;
+  border: 1px solid #303237;
+  border-radius: 10px;
+  background: #191b1f;
+}
+
+.render-settings-panel summary {
+  color: #eac36e;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.render-settings-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.render-settings-fields > label:not(.render-option-toggle) {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #b6b7bb;
+}
+
+.render-option-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+}
+
+.render-option-toggle input {
+  accent-color: #c79b41;
+}
+
+.render-guidance {
+  grid-column: 1 / -1;
+  margin: 0;
   font-size: 12px;
 }
 

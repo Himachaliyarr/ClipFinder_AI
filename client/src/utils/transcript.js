@@ -206,8 +206,21 @@ export function mergeTimedRanges(ranges) {
   }, []);
 }
 
-export function buildClipSentenceEditPatch(clip, sentences, originalSentences) {
-  const unchanged = sentences.length === originalSentences.length && sentences.every((sentence, index) => (
+export function hasOverlappingRanges(ranges) {
+  const ordered = (Array.isArray(ranges) ? ranges : [])
+    .map(range => ({ start: Number(range?.start), end: Number(range?.end) }))
+    .filter(range => Number.isFinite(range.start) && Number.isFinite(range.end) && range.end > range.start)
+    .sort((a, b) => a.start - b.start);
+  let latestEnd = -Infinity;
+  for (const range of ordered) {
+    if (range.start < latestEnd) return true;
+    latestEnd = Math.max(latestEnd, range.end);
+  }
+  return false;
+}
+
+export function buildClipSentenceEditPatch(clip, sentences, originalSentences, includeSentenceBounds = false) {
+  const unchanged = !includeSentenceBounds && sentences.length === originalSentences.length && sentences.every((sentence, index) => (
     sentence.sentenceId === originalSentences[index].sentenceId
     && sentence.start === originalSentences[index].start
     && sentence.end === originalSentences[index].end

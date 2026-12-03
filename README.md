@@ -54,6 +54,7 @@ Official docs:
 - Workspace-wide project folders and tags with dashboard filters.
 - Line-level transcript editing, SubRip/WebVTT downloads, and clip metadata CSV export.
 - Review assignments, Needs review/Approved/Published clip workflow, source-segment preview, and 9:16/1:1/16:9 render presets.
+- Script-edited clips support optional dissolve or hard-cut transitions, balanced/J-cut/L-cut-shaped audio bridges, 50 ms audio edge fades for hard cuts, optional centered 8% punch-in, and optional -16 LUFS audio normalization. A supplied master mix is used for room ambience; room tone is not synthesized. Use the camera plan to switch to alternate angles or B-roll.
 - In-app notifications for background processing, reel generation, and render completion/failure.
 - BullMQ/Redis durable transcription and render jobs with retries and a separately supervised worker process.
 - Live background-job progress/failure status, admin team/role management, audit activity, and a production metrics/learning-loop dashboard.

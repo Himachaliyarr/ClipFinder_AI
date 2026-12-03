@@ -14,6 +14,7 @@ import {
   getTranscriptLines,
   getTranscriptLinesInRange,
   getTranscriptLinesOverlappingRange,
+  hasOverlappingRanges,
   mergeTimedRanges,
   parseClipTimecode,
   parseEditableTimestamp,
@@ -102,6 +103,17 @@ test('merges kept word ranges before saving reel word edits', () => {
   ]);
 });
 
+test('detects overlapping sentence times while allowing adjacent boundaries', () => {
+  assert.equal(hasOverlappingRanges([
+    { start: 1, end: 2 },
+    { start: 2, end: 3 },
+  ]), false);
+  assert.equal(hasOverlappingRanges([
+    { start: 1, end: 2.1 },
+    { start: 2, end: 3 },
+  ]), true);
+});
+
 test('expands a clip trim to keep reordered boundary sentences whole and shifts its camera plan', () => {
   const patch = buildClipSentenceEditPatch({
     start: 2.5,
@@ -123,6 +135,25 @@ test('expands a clip trim to keep reordered boundary sentences whole and shifts 
       { sentenceId: 'first', start: 2, end: 2.8 },
     ],
     cameraSegments: [{ start: 1, end: 2.5, speaker: 'host' }],
+  });
+});
+
+test('expands clip bounds for word edits when a sentence crosses the original clip trim', () => {
+  const patch = buildClipSentenceEditPatch({
+    start: 2.5,
+    end: 4.5,
+    cameraSegments: [{ start: 0.5, end: 1.5, speaker: 'host' }],
+  }, [
+    { sentenceId: 'boundary', start: 2, end: 5, text: 'Boundary sentence.' },
+  ], [
+    { sentenceId: 'boundary', start: 2, end: 5, text: 'Boundary sentence.' },
+  ], true);
+
+  assert.deepEqual(patch, {
+    start: 2,
+    end: 5,
+    sentenceEdits: [{ sentenceId: 'boundary', start: 2, end: 5 }],
+    cameraSegments: [{ start: 1, end: 2, speaker: 'host' }],
   });
 });
 

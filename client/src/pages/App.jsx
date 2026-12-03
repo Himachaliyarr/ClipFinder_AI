@@ -34,6 +34,7 @@ import {
 } from "../utils/localMediaStorage.js";
 import { createExportBundle } from "../utils/exportBundle.js";
 import { downloadBlob, escapeHtml, transcriptFilename } from "../utils/downloads.js";
+import { getYouTubePreviewUrl } from "../utils/youtubePreview.js";
 import DashboardPage from "./DashboardPage.jsx";
 import PodcastDetailPage from "./PodcastDetailPage.jsx";
 import TeamPage, { RecentActivityPage } from "./TeamPage.jsx";
@@ -1369,10 +1370,19 @@ export default function App() {
     }
   }
 
-  async function renderClip(id, aspectRatio = "9:16", outputFormat = "mp4") {
+  async function renderClip(
+    id,
+    aspectRatio = "9:16",
+    outputFormat = "mp4",
+    renderOptions = {},
+  ) {
     setBusy(true);
     try {
-      await api.post(`/podcasts/clips/${id}/render`, { aspectRatio, outputFormat });
+      await api.post(`/podcasts/clips/${id}/render`, {
+        aspectRatio,
+        outputFormat,
+        ...renderOptions,
+      });
       setError("Render queued. Progress will update here.");
       await refresh();
     } catch (e) {
@@ -1383,16 +1393,29 @@ export default function App() {
   }
 
   async function previewSourceClip(clip) {
-    if (
-      !selected?._id ||
-      !selected.sourceFiles?.some((file) => file.kind === "video")
-    )
+    if (!selected?._id) return;
+    if (selected.sourceUrl) {
+      const url = getYouTubePreviewUrl(selected.sourceUrl, clip.start, clip.end);
+      if (!url) {
+        setError("This YouTube source cannot be previewed.");
+        return;
+      }
+      setPreviewSource({
+        type: "youtube",
+        url,
+        start: clip.start,
+        end: clip.end,
+        title: clip.title || "Clip preview",
+      });
       return;
+    }
+    if (!selected.sourceFiles?.some((file) => file.kind === "video")) return;
     try {
       const { data } = await api.post(
         `/podcasts/${selected._id}/source-preview`,
       );
       setPreviewSource({
+        type: "uploaded",
         url: data.url,
         start: clip.start,
         end: clip.end,

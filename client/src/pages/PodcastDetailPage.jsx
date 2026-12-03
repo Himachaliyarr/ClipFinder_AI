@@ -65,6 +65,11 @@ export default function PodcastDetailPage() {
   } = actions;
   const [activeTab, setActiveTab] = useState('transcript');
   const [aspectRatio, setAspectRatio] = useState('9:16');
+  const [renderOutputFormat, setRenderOutputFormat] = useState('mp4');
+  const [visualTransition, setVisualTransition] = useState('dissolve');
+  const [audioTransition, setAudioTransition] = useState('balanced');
+  const [punchIn, setPunchIn] = useState(false);
+  const [normalizeAudio, setNormalizeAudio] = useState(false);
   const [showReelStoryPicker, setShowReelStoryPicker] = useState(false);
   const [selectedStoryIndexes, setSelectedStoryIndexes] = useState([]);
   const [clipStatusFilter, setClipStatusFilter] = useState('all');
@@ -87,6 +92,7 @@ export default function PodcastDetailPage() {
   const queuedTooLong = isPodcastJobQueuedTooLong(selected || {});
   const renderedClips = clips.filter(clip => clip.renderStatus === 'completed');
   const sourceVideos = (selected?.sourceFiles || []).filter(file => file.kind === 'video');
+  const hasPreviewableSource = sourceVideos.length > 0 || Boolean(selected?.sourceUrl);
   const allVisibleClipsSelected = filteredClips.length > 0
     && filteredClips.every(clip => selectedClipIds.includes(clip._id));
   const workflowSteps = [
@@ -114,6 +120,14 @@ export default function PodcastDetailPage() {
   async function openRenderedPreview(clipId) {
     const url = await previewClip(clipId);
     if (url) setRenderedPreviewUrl(url);
+  }
+  function renderClipWithOptions(clipId) {
+    renderClip(clipId, aspectRatio, renderOutputFormat, {
+      visualTransition,
+      audioTransition,
+      punchIn,
+      normalizeAudio,
+    });
   }
   function findClipForRange(line) {
     return clips.find(clip => Number(clip.start) <= line.end && Number(clip.end) >= line.start);
@@ -355,6 +369,65 @@ export default function PodcastDetailPage() {
         )}
       </section>
       {selected?.error && !isPodcastJobActive(selected.status) && <div className="notice error">Processing failed: {selected.error}</div>}
+      <details className="render-settings-panel">
+        <summary>Render smoothing options</summary>
+        <div className="render-settings-fields">
+          <label>
+            <span>Rendered video format</span>
+            <select
+              aria-label="Rendered video format"
+              value={renderOutputFormat}
+              onChange={event => setRenderOutputFormat(event.target.value)}
+            >
+              <option value="mp4">MP4 (H.264)</option>
+              <option value="mov">MOV (ProRes 422)</option>
+            </select>
+          </label>
+          <label>
+            <span>Sentence cut transition</span>
+            <select
+              aria-label="Sentence cut transition"
+              value={visualTransition}
+              onChange={event => setVisualTransition(event.target.value)}
+            >
+              <option value="dissolve">Subtle dissolve</option>
+              <option value="cut">Hard cut + soft audio</option>
+            </select>
+          </label>
+          <label>
+            <span>Speech bridge</span>
+            <select
+              aria-label="Speech audio bridge"
+              value={audioTransition}
+              onChange={event => setAudioTransition(event.target.value)}
+              disabled={visualTransition !== 'dissolve'}
+            >
+              <option value="balanced">Balanced crossfade</option>
+              <option value="j-cut">J-cut · next audio early</option>
+              <option value="l-cut">L-cut · previous audio carries</option>
+            </select>
+          </label>
+          <label className="render-option-toggle">
+            <input
+              type="checkbox"
+              checked={punchIn}
+              onChange={event => setPunchIn(event.target.checked)}
+            />
+            Subtle punch-in
+          </label>
+          <label className="render-option-toggle">
+            <input
+              type="checkbox"
+              checked={normalizeAudio}
+              onChange={event => setNormalizeAudio(event.target.checked)}
+            />
+            Normalize audio
+          </label>
+          <p className="muted render-guidance">
+            Prefer full sentence or pause boundaries. Camera plans can switch to alternate angles/B-roll; a supplied master mix preserves room ambience.
+          </p>
+        </div>
+      </details>
       <div className="detail-tabs" role="tablist" aria-label="Podcast details" onKeyDown={handleTabKeyDown}>
         {tabs.map(tab => (
           <button
@@ -384,7 +457,7 @@ export default function PodcastDetailPage() {
             saveTranscript={saveTranscript}
             savingTranscript={savingTranscript}
             focusedTime={focusedTranscriptTime}
-            onPreviewRange={sourceVideos.length ? line => previewSourceClip({
+            onPreviewRange={hasPreviewableSource ? line => previewSourceClip({
               title: 'Transcript source preview',
               start: line.start,
               end: line.end,
@@ -441,7 +514,7 @@ export default function PodcastDetailPage() {
                       </div>
                       <h4>{story.title}</h4>
                       <p>{story.summary}</p>
-                      {sourceVideos.length > 0 && (
+                      {hasPreviewableSource && (
                         <button
                           type="button"
                           className="secondary story-preview-action"
@@ -575,7 +648,7 @@ export default function PodcastDetailPage() {
                 <div className="clipbody">
                   <div className="clip-title-row">
                     <h3>{clip.title}</h3>
-                    {sourceVideos.length > 0 && (
+                    {hasPreviewableSource && (
                       <button className="secondary clip-preview-action" type="button" onClick={() => previewSourceClip(clip)}>
                         <PlayCircle size={16} /> Preview clip
                       </button>
@@ -671,23 +744,30 @@ export default function PodcastDetailPage() {
                     {['approved', 'rendered'].includes(clip.status) && <button className="approve" onClick={() => updateClip(clip._id, { status: 'published' })}>Mark published</button>}
                     {clip.status !== 'published' && <button className="reject" onClick={() => updateClip(clip._id, { status: 'rejected' })}>Reject</button>}
                     <button
-                      onClick={() => renderClip(clip._id, aspectRatio, selectedExportFormat)}
-                      disabled={busy || !['mp4', 'mov'].includes(selectedExportFormat) || ['queued', 'processing'].includes(clip.renderStatus)}
+                      onClick={() => renderClipWithOptions(clip._id)}
+                      disabled={busy || ['queued', 'processing'].includes(clip.renderStatus)}
                     >
-                      {!['mp4', 'mov'].includes(selectedExportFormat)
-                        ? 'Render (select MP4/MOV)'
-                        : clip.renderStatus === 'completed'
-                          ? `Re-render ${aspectRatio}`
-                          : `Render ${aspectRatio}`}
+                      {clip.renderStatus === 'completed'
+                        ? `Re-render ${aspectRatio}`
+                        : `Render ${aspectRatio}`}
                     </button>
                     {['queued', 'processing'].includes(clip.renderStatus) && (
-                      <span className="renderprogress">
-                        {clip.renderStatus === 'queued'
-                          ? 'Queued for rendering'
-                          : clip.renderProgress > 0
-                            ? `Rendering · ${Math.floor(clip.renderProgress)}%`
-                            : 'Preparing render source…'}
-                      </span>
+                      <div className="rendered-progress clip-render-progress">
+                        <span>
+                          {clip.renderStatus === 'queued'
+                            ? 'Queued for rendering'
+                            : clip.renderProgress > 0
+                              ? `Rendering · ${Math.floor(clip.renderProgress)}%`
+                              : 'Preparing render source…'}
+                        </span>
+                        <progress
+                          max="100"
+                          value={clip.renderStatus === 'processing' && clip.renderProgress > 0
+                            ? Math.floor(clip.renderProgress)
+                            : undefined}
+                          aria-label={`Render progress for ${clip.title}`}
+                        />
+                      </div>
                     )}
                     {clip.renderStatus === 'failed' && <span className="error">{clip.renderError || 'Render failed'}</span>}
                     {clip.renderStatus === 'completed' && (
@@ -786,9 +866,13 @@ export default function PodcastDetailPage() {
                               ? `Rendering · ${Math.floor(clip.renderProgress)}%`
                               : 'Preparing render source…'}
                         </span>
-                        {clip.renderStatus === 'processing' && clip.renderProgress > 0 && (
-                          <progress max="100" value={Math.floor(clip.renderProgress)} aria-label="Clip render progress" />
-                        )}
+                        <progress
+                          max="100"
+                          value={clip.renderStatus === 'processing' && clip.renderProgress > 0
+                            ? Math.floor(clip.renderProgress)
+                            : undefined}
+                          aria-label={`Render progress for ${clip.title}`}
+                        />
                       </div>
                     )}
                     {clip.renderStatus === 'failed' && <p className="error">{clip.renderError || 'Render failed'}</p>}
@@ -801,12 +885,10 @@ export default function PodcastDetailPage() {
                       )}
                       <button
                         type="button"
-                        onClick={() => renderClip(clip._id, aspectRatio, selectedExportFormat)}
-                        disabled={busy || !['mp4', 'mov'].includes(selectedExportFormat) || ['queued', 'processing'].includes(clip.renderStatus)}
+                        onClick={() => renderClipWithOptions(clip._id)}
+                        disabled={busy || ['queued', 'processing'].includes(clip.renderStatus)}
                       >
-                        {!['mp4', 'mov'].includes(selectedExportFormat)
-                          ? 'Render (select MP4/MOV)'
-                          : clip.renderStatus === 'completed' ? 'Re-render' : 'Render'}
+                        {clip.renderStatus === 'completed' ? 'Re-render' : 'Render'}
                       </button>
                       {['completed', 'failed'].includes(clip.renderStatus) && (
                         <button className="reject" type="button" onClick={() => deleteRenderedClip(clip._id)} disabled={busy}>
@@ -869,17 +951,33 @@ export default function PodcastDetailPage() {
               <h3 id="clip-preview-title">{previewSource.title}</h3>
               <button type="button" className="secondary" onClick={closeSourcePreview}>Close preview</button>
             </div>
-            <video
-              key={previewSource.url}
-              src={previewSource.url}
-              controls
-              autoPlay
-              onLoadedMetadata={event => { event.currentTarget.currentTime = previewSource.start; }}
-              onTimeUpdate={event => {
-                if (event.currentTarget.currentTime >= previewSource.end) event.currentTarget.pause();
-              }}
-            />
-            <p className="muted">Previewing {previewSource.start.toFixed(1)}–{previewSource.end.toFixed(1)} seconds from the source.</p>
+            {previewSource.type === 'youtube' ? (
+              <>
+                <iframe
+                  key={previewSource.url}
+                  src={previewSource.url}
+                  title={`${previewSource.title} YouTube preview`}
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                  referrerPolicy="strict-origin-when-cross-origin"
+                />
+                <p className="muted">Previewing {previewSource.start.toFixed(1)}–{previewSource.end.toFixed(1)} seconds. Some YouTube videos may not allow embedded playback.</p>
+              </>
+            ) : (
+              <>
+                <video
+                  key={previewSource.url}
+                  src={previewSource.url}
+                  controls
+                  autoPlay
+                  onLoadedMetadata={event => { event.currentTarget.currentTime = previewSource.start; }}
+                  onTimeUpdate={event => {
+                    if (event.currentTarget.currentTime >= previewSource.end) event.currentTarget.pause();
+                  }}
+                />
+                <p className="muted">Previewing {previewSource.start.toFixed(1)}–{previewSource.end.toFixed(1)} seconds from the source.</p>
+              </>
+            )}
           </section>
         </div>
       )}

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { nanoid } from 'nanoid';
 import { downloadYouTubeVideo } from './youtube.js';
-import { normalizeSentenceEdits } from './clipSentenceEdits.js';
+import { getClipBounds, normalizeSentenceEdits } from './clipSentenceEdits.js';
 import { config } from '../config/settings.js';
 
 export function parseFfmpegProgressLine(line) {
@@ -151,6 +151,33 @@ const youtubeDownloads = new Map();
 const ffmpeg = () => config.ffmpegPath;
 const ffprobe = () => config.renderFfprobePath;
 
+export function getAudioCrossfadeCurves(style = 'balanced') {
+  if (style === 'j-cut') return { first: 'tri', second: 'squ' };
+  if (style === 'l-cut') return { first: 'squ', second: 'tri' };
+  return { first: 'tri', second: 'tri' };
+}
+
+export function getVideoFilter(width, height, punchIn = false) {
+  const scale = punchIn ? 1.08 : 1;
+  const scaledWidth = Math.round(width * scale);
+  const scaledHeight = Math.round(height * scale);
+  return `scale=${scaledWidth}:${scaledHeight}:force_original_aspect_ratio=increase,crop=${width}:${height},setsar=1,fps=30`;
+}
+
+export function getFinalAudioFilter(duration, normalizeAudio = false) {
+  const safeDuration = Number(duration);
+  if (!Number.isFinite(safeDuration) || safeDuration <= 0) {
+    throw new Error('Audio duration must be positive');
+  }
+  const fade = Math.min(0.06, safeDuration / 4);
+  const filters = [
+    `afade=t=in:st=0:d=${fade}`,
+    `afade=t=out:st=${Math.max(0, safeDuration - fade)}:d=${fade}`,
+  ];
+  if (normalizeAudio) filters.push('loudnorm=I=-16:TP=-1.5:LRA=11');
+  return filters.join(',');
+}
+
 function getCameraPlan(clip, start, end, primaryPath, speakerFiles) {
   const duration = end - start;
   const requested = (clip.cameraSegments || []).filter(segment => segment.speaker && speakerFiles.has(segment.speaker))
@@ -175,9 +202,7 @@ function getCameraPlan(clip, start, end, primaryPath, speakerFiles) {
 }
 
 export function buildSentenceCameraPlan(clip, primaryPath, speakerFiles = new Map()) {
-  const start = Math.max(0, Number(clip.start) || 0);
-  const end = Number(clip.end);
-  if (!Number.isFinite(end) || end <= start) throw new Error('Clip end must be greater than start');
+  const { start, end } = getClipBounds(clip);
   const cameraPlan = getCameraPlan(clip, start, end, primaryPath, speakerFiles);
   const edits = normalizeSentenceEdits(clip.sentenceEdits || [], start, end);
   if (!edits.length) return cameraPlan;
@@ -289,11 +314,12 @@ export function getSpliceTransitions(durations, transitionSeconds = SPLICE_TRANS
   return { transitions, duration: composedDuration };
 }
 
-async function crossfadeWithFilter(parts, outputDir, clipId, suffix, temporaryFiles, track, signal, onProgress) {
+async function crossfadeWithFilter(parts, outputDir, clipId, suffix, temporaryFiles, track, signal, onProgress, audioTransition = 'balanced') {
   let current = parts;
   let durations = parts.map(part => part.duration);
   let level = 0;
   const isAudio = track === 'audio';
+  const audioCurves = isAudio ? getAudioCrossfadeCurves(audioTransition) : null;
   const extension = isAudio ? 'm4a' : 'mp4';
   const totalWork = getGroupedWork(durations, true);
   let completedWork = 0;
@@ -323,7 +349,7 @@ async function crossfadeWithFilter(parts, outputDir, clipId, suffix, temporaryFi
         const transition = transitions[index - 1];
         const outputLabel = `${isAudio ? 'aout' : 'vout'}${index}`;
         filterGraph.push(isAudio
-          ? `[${previousLabel}][a${index}]acrossfade=d=${transition.duration}:c1=tri:c2=tri[${outputLabel}]`
+          ? `[${previousLabel}][a${index}]acrossfade=d=${transition.duration}:c1=${audioCurves.first}:c2=${audioCurves.second}[${outputLabel}]`
           : `[${previousLabel}][v${index}]xfade=transition=fade:duration=${transition.duration}:offset=${transition.offset}[${outputLabel}]`);
         previousLabel = outputLabel;
       }
@@ -356,9 +382,8 @@ async function crossfadeWithFilter(parts, outputDir, clipId, suffix, temporaryFi
   return current[0];
 }
 
-async function renderEditedClip({ clip, sources, primary, speakerFiles, outputDir, output, width, height, outputFormat, signal, onProgress }) {
-  const start = Math.max(0, Number(clip.start) || 0);
-  const end = Number(clip.end);
+async function renderEditedClip({ clip, sources, primary, speakerFiles, outputDir, output, width, height, outputFormat, visualTransition, audioTransition, punchIn, normalizeAudio, signal, onProgress }) {
+  const { start, end } = getClipBounds(clip);
   const edits = normalizeSentenceEdits(clip.sentenceEdits, start, end);
   if (!edits.length) throw new Error('At least one sentence is required for an edited clip');
   const plan = buildSentenceCameraPlan(clip, primary.path, speakerFiles);
@@ -380,9 +405,10 @@ async function renderEditedClip({ clip, sources, primary, speakerFiles, outputDi
     .filter(editPlan => editPlan.length > 1)
     .map(editPlan => getGroupedWork(editPlan.map(segment => segment.end - segment.start), false));
   const videoPartsDurations = edits.map(edit => edit.end - edit.start);
-  const videoCrossfadeWork = edits.length > 1 ? getGroupedWork(videoPartsDurations, true) : 0;
+  const useDissolve = visualTransition === 'dissolve';
+  const videoCrossfadeWork = edits.length > 1 ? getGroupedWork(videoPartsDurations, useDissolve) : 0;
   const audioSegmentDurations = hasAudio ? videoPartsDurations : [];
-  const audioCrossfadeWork = hasAudio && edits.length > 1 ? getGroupedWork(videoPartsDurations, true) : 0;
+  const audioCrossfadeWork = hasAudio && edits.length > 1 ? getGroupedWork(videoPartsDurations, useDissolve) : 0;
   const stages = createRenderStages([
     { id: 'videoSegments', weight: 40, active: videoSegmentDurations.length > 0 },
     { id: 'videoConcat', weight: 10, active: videoConcatWorks.length > 0 },
@@ -418,7 +444,7 @@ async function renderEditedClip({ clip, sources, primary, speakerFiles, outputDi
         temporaryFiles.push(part);
         await run(ffmpeg(), [
           '-y', '-ss', String(start + segment.start), '-i', segment.file, '-t', String(segment.end - segment.start),
-          '-vf', `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},setsar=1,fps=30`,
+          '-vf', getVideoFilter(width, height, punchIn),
           '-an', ...videoCodecArgs, '-pix_fmt', 'yuv420p', part,
         ], {
           signal,
@@ -443,16 +469,31 @@ async function renderEditedClip({ clip, sources, primary, speakerFiles, outputDi
       if (concatWork > 0) videoConcatProgress.complete(concatWork);
       videoParts.push({ path: editVideo, duration: edit.end - edit.start });
     }
-    const videoInput = await crossfadeWithFilter(
-      videoParts,
-      outputDir,
-      clip._id,
-      'sentence-video',
-      temporaryFiles,
-      'video',
-      signal,
-      onProgress && (fraction => stages.videoCrossfade(fraction)),
-    );
+    const videoInput = useDissolve
+      ? await crossfadeWithFilter(
+        videoParts,
+        outputDir,
+        clip._id,
+        'sentence-video',
+        temporaryFiles,
+        'video',
+        signal,
+        onProgress && (fraction => stages.videoCrossfade(fraction)),
+      )
+      : {
+        path: await concatenateWithFilter(
+          videoParts.map(part => part.path),
+          videoParts.map(part => part.duration),
+          outputDir,
+          clip._id,
+          'sentence-video',
+          temporaryFiles,
+          'video',
+          signal,
+          onProgress && (fraction => stages.videoCrossfade(fraction)),
+        ),
+        duration: videoParts.reduce((sum, part) => sum + part.duration, 0),
+      };
 
     const args = ['-y', '-i', videoInput.path];
     if (hasAudio) {
@@ -462,9 +503,14 @@ async function renderEditedClip({ clip, sources, primary, speakerFiles, outputDi
         const editDuration = edit.end - edit.start;
         const part = path.join(outputDir, `${clip._id}-${nanoid(6)}-sentence-audio-${index}.m4a`);
         temporaryFiles.push(part);
+        const edgeFade = Math.min(0.05, editDuration / 4);
         await run(ffmpeg(), [
           '-y', '-ss', String(edit.start), '-i', audioSource.path, '-t', String(edit.end - edit.start),
-          '-map', '0:a:0', '-vn', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2', part,
+          '-map', '0:a:0', '-vn',
+          ...(!useDissolve
+            ? ['-af', `afade=t=in:st=0:d=${edgeFade},afade=t=out:st=${Math.max(0, editDuration - edgeFade)}:d=${edgeFade}`]
+            : []),
+          '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2', part,
         ], {
           signal,
           duration: editDuration,
@@ -473,23 +519,45 @@ async function renderEditedClip({ clip, sources, primary, speakerFiles, outputDi
         audioSegmentProgress.complete(editDuration);
         audioParts.push({ path: part, duration: editDuration });
       }
-      const audioInput = await crossfadeWithFilter(
-        audioParts,
-        outputDir,
-        clip._id,
-        'sentence-audio',
-        temporaryFiles,
-        'audio',
-        signal,
-        onProgress && (fraction => stages.audioCrossfade(fraction)),
-      );
+      const audioInput = useDissolve
+        ? await crossfadeWithFilter(
+          audioParts,
+          outputDir,
+          clip._id,
+          'sentence-audio',
+          temporaryFiles,
+          'audio',
+          signal,
+          onProgress && (fraction => stages.audioCrossfade(fraction)),
+          audioTransition,
+        )
+        : {
+          path: await concatenateWithFilter(
+            audioParts.map(part => part.path),
+            audioParts.map(part => part.duration),
+            outputDir,
+            clip._id,
+            'sentence-audio',
+            temporaryFiles,
+            'audio',
+            signal,
+            onProgress && (fraction => stages.audioCrossfade(fraction)),
+          ),
+          duration: audioParts.reduce((sum, part) => sum + part.duration, 0),
+        };
       args.push('-i', audioInput.path, '-map', '0:v:0', '-map', '1:a:0');
     } else {
       args.push('-map', '0:v:0', '-an');
     }
     const outputOptions = getFinalRenderOptions(outputFormat);
     args.push(...outputOptions.videoArgs);
-    if (hasAudio) args.push(...outputOptions.audioArgs);
+    if (hasAudio) {
+      args.push(
+        ...outputOptions.audioArgs,
+        '-af',
+        getFinalAudioFilter(videoInput.duration, normalizeAudio),
+      );
+    }
     args.push('-shortest', ...outputOptions.muxArgs, output);
     await run(ffmpeg(), args, {
       signal,
@@ -576,17 +644,21 @@ export async function renderClip({ clip, podcast, settings = {}, signal, onProgr
   const outputDir = path.join(mediaRoot, String(podcast._id), 'renders');
   await fs.mkdir(outputDir, { recursive: true });
   const output = path.join(outputDir, `${clip._id}-${Date.now()}-${nanoid(5)}.${outputOptions.extension}`);
-  const start = Math.max(0, Number(clip.start) || 0), end = Number(clip.end);
-  if (!Number.isFinite(end) || end <= start) throw new Error('Clip end must be greater than start');
+  const { start, end } = getClipBounds(clip);
+  const renderClipData = {
+    ...(typeof clip.toObject === 'function' ? clip.toObject() : clip),
+    start,
+    end,
+  };
   const sources = await resolveRenderSources(podcast, mediaRoot, signal);
   if (!sources.length) throw new Error('Podcast has no source media');
   const duration = end - start;
   const speakerFiles = new Map(sources.filter(s => s.speaker && s.kind !== 'audio' && s.kind !== 'mix').map(s => [s.speaker, s.path]));
   const primary = sources.find(s => s.kind === 'video');
   if (!primary) throw new Error('Rendering requires at least one uploaded video camera source');
-  if (clip.sentenceEdits?.length) {
+  if (renderClipData.sentenceEdits?.length) {
     return renderEditedClip({
-      clip,
+      clip: renderClipData,
       sources,
       primary,
       speakerFiles,
@@ -595,11 +667,15 @@ export async function renderClip({ clip, podcast, settings = {}, signal, onProgr
       width,
       height,
       outputFormat: settings.outputFormat || 'mp4',
+      visualTransition: settings.visualTransition || 'dissolve',
+      audioTransition: settings.audioTransition || 'balanced',
+      punchIn: settings.punchIn === true,
+      normalizeAudio: settings.normalizeAudio === true,
       signal,
       onProgress,
     });
   }
-  const requested = (clip.cameraSegments || []).filter(s => s.speaker && speakerFiles.has(s.speaker))
+  const requested = (renderClipData.cameraSegments || []).filter(s => s.speaker && speakerFiles.has(s.speaker))
     .map(s => ({ start: Math.max(0, Number(s.start) || 0), end: Math.min(duration, Number(s.end) || duration), file: speakerFiles.get(s.speaker) }))
     .filter(s => s.end > s.start).sort((a,b) => a.start-b.start);
   // Fill uncovered intervals with the primary/wide camera so cuts never shorten the clip.
@@ -626,9 +702,9 @@ export async function renderClip({ clip, podcast, settings = {}, signal, onProgr
     for (let i = 0; i < plan.length; i++) {
       const seg = plan[i];
       const segmentDuration = segmentDurations[i];
-      const part = path.join(outputDir, `${clip._id}-${nanoid(6)}-${i}.mp4`);
+      const part = path.join(outputDir, `${renderClipData._id}-${nanoid(6)}-${i}.mp4`);
       const args = ['-y', '-ss', String(start + seg.start), '-i', seg.file, '-t', String(seg.end-seg.start),
-        '-vf', `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},setsar=1,fps=30`,
+        '-vf', getVideoFilter(width, height, settings.punchIn === true),
         '-an', ...videoCodecArgs, '-pix_fmt', 'yuv420p', part];
       await run(config.ffmpegPath, args, {
         signal,
@@ -640,9 +716,9 @@ export async function renderClip({ clip, podcast, settings = {}, signal, onProgr
     }
     let videoInput = parts[0];
     if (parts.length > 1) {
-      const list = path.join(outputDir, `${clip._id}-${nanoid(5)}.txt`);
+      const list = path.join(outputDir, `${renderClipData._id}-${nanoid(5)}.txt`);
       await fs.writeFile(list, parts.map(p => `file '${p.replace(/'/g, "'\\''")}'`).join('\n'));
-      const joined = path.join(outputDir, `${clip._id}-${nanoid(5)}-joined.mp4`);
+      const joined = path.join(outputDir, `${renderClipData._id}-${nanoid(5)}-joined.mp4`);
       await run(config.ffmpegPath, ['-y','-f','concat','-safe','0','-i',list,'-c','copy',joined], {
         signal,
         duration,
@@ -653,10 +729,14 @@ export async function renderClip({ clip, podcast, settings = {}, signal, onProgr
     }
     // Prefer an explicitly supplied mixed/master track; isolated speaker mics are not a final mix.
     const audioSource = sources.find(s => s.kind === 'mix') || primary;
+    const hasAudio = await probeAudioSource(audioSource.path);
     const finalOptions = getFinalRenderOptions(settings.outputFormat || 'mp4');
     const args = ['-y','-i',videoInput,'-ss',String(start),'-i',audioSource.path,'-t',String(duration),
       '-map','0:v:0','-map','1:a:0?',...finalOptions.videoArgs,
-      ...finalOptions.audioArgs,'-shortest',...finalOptions.muxArgs,output];
+      ...(hasAudio
+        ? [...finalOptions.audioArgs, '-af', getFinalAudioFilter(duration, settings.normalizeAudio === true)]
+        : []),
+      '-shortest',...finalOptions.muxArgs,output];
     await run(config.ffmpegPath, args, {
       signal,
       duration,

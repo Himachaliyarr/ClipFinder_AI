@@ -1,5 +1,31 @@
 const MAX_SENTENCE_EDITS = 500;
 
+export function getClipBounds(clip) {
+  const start = Math.max(0, Number(clip?.start) || 0);
+  const end = Number(clip?.end);
+  if (Number.isFinite(end) && end > start) return { start, end };
+
+  const edits = clip?.sentenceEdits;
+  if (!Array.isArray(edits) || !edits.length) {
+    throw new Error('Clip end must be greater than start');
+  }
+  const ranges = edits.map(item => ({
+    start: Number(item?.start),
+    end: Number(item?.end),
+  }));
+  if (ranges.some(range => (
+    !Number.isFinite(range.start) || !Number.isFinite(range.end)
+    || range.start < 0 || range.end <= range.start
+  ))) {
+    throw new Error('Clip trim is invalid and saved sentence edits cannot restore it');
+  }
+
+  return {
+    start: Math.min(...ranges.map(range => range.start)),
+    end: Math.max(...ranges.map(range => range.end)),
+  };
+}
+
 export function normalizeSentenceEdits(input, clipStart, clipEnd) {
   if (!Array.isArray(input) || input.length > MAX_SENTENCE_EDITS) {
     throw new Error(`Sentence edits must be an array with no more than ${MAX_SENTENCE_EDITS} items`);

@@ -12,7 +12,7 @@ import { asyncHandler as wrap } from '../middleware/asyncHandler.js';
 import { enqueueYoutubeTranscription, enqueueTranscription, enqueueClipSelection, enqueueStorySelection, enqueueOpusClipProject, enqueueRender, mediaQueue, requestMediaJobCancellation } from '../queue.js';
 import { normalizeYouTubeUrl } from '../services/youtube.js';
 import { applySpeakerCorrections } from '../services/transcript.js';
-import { normalizeSentenceEdits } from '../services/clipSentenceEdits.js';
+import { getClipBounds, normalizeSentenceEdits } from '../services/clipSentenceEdits.js';
 import { normalizeClipScore } from '../services/clipSelector.js';
 import { normalizeFolder, normalizeTags } from '../services/projectMetadata.js';
 import { createPortableSourceReference } from '../services/projectExport.js';
@@ -1253,6 +1253,10 @@ r.post('/clips/:clipId/render', auth, allow('admin','editor'), wrap(async (req, 
   if (!['9:16', '1:1', '16:9'].includes(aspectRatio)) return res.status(400).json({ error: 'Aspect ratio must be 9:16, 1:1, or 16:9' });
   const outputFormat = req.body?.outputFormat ?? 'mp4';
   if (!['mp4', 'mov'].includes(outputFormat)) return res.status(400).json({ error: 'Output format must be mp4 or mov' });
+  const visualTransition = req.body?.visualTransition ?? 'dissolve';
+  if (!['dissolve', 'cut'].includes(visualTransition)) return res.status(400).json({ error: 'Visual transition must be dissolve or cut' });
+  const audioTransition = req.body?.audioTransition ?? 'balanced';
+  if (!['balanced', 'j-cut', 'l-cut'].includes(audioTransition)) return res.status(400).json({ error: 'Audio transition must be balanced, j-cut or l-cut' });
   const settings = {
     brandText: String(req.body?.brandText ?? '').trim().slice(0,80),
     fontName: String(req.body?.fontName || 'Arial').replace(/[^\w -]/g,'').slice(0,40),
@@ -1261,7 +1265,38 @@ r.post('/clips/:clipId/render', auth, allow('admin','editor'), wrap(async (req, 
     outlineColour: req.body?.outlineColour || '&H00000000',
     aspectRatio,
     outputFormat,
+    visualTransition,
+    audioTransition,
+    punchIn: req.body?.punchIn === true,
+    normalizeAudio: req.body?.normalizeAudio === true,
   };
+  let clipBounds;
+  try {
+    clipBounds = getClipBounds(clip);
+    normalizeSentenceEdits(clip.sentenceEdits || [], clipBounds.start, clipBounds.end);
+  } catch (error) {
+    return res.status(400).json({ error: error.message });
+  }
+  if (podcast.duration && clipBounds.end > podcast.duration + 0.25) {
+    return res.status(400).json({ error: 'Saved sentence edits exceed the source duration' });
+  }
+  if (clipBounds.start !== Number(clip.start) || clipBounds.end !== Number(clip.end)) {
+    const previousStart = Number(clip.start);
+    if (Number.isFinite(previousStart) && Array.isArray(clip.cameraSegments)) {
+      const shift = previousStart - clipBounds.start;
+      clip.cameraSegments = clip.cameraSegments.map(segment => {
+        const values = typeof segment.toObject === 'function' ? segment.toObject() : segment;
+        return {
+          ...values,
+          start: Number(segment.start) + shift,
+          end: Number(segment.end) + shift,
+        };
+      });
+    }
+    clip.start = clipBounds.start;
+    clip.end = clipBounds.end;
+    await clip.save();
+  }
   const job = await enqueueRender(clip.id, req.user.id, settings);
   clip.renderJobId = job.id;
   clip.renderStatus = 'queued';

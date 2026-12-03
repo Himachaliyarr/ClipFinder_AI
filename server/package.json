@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch src/index.js",
+    "dev:worker": "node --watch src/workers/mediaWorker.js",
     "start": "node src/index.js",
     "worker": "node src/workers/mediaWorker.js",
     "admin:bootstrap": "node src/scripts/bootstrapAdmin.js",

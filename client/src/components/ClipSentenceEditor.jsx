@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   buildClipSentenceEditPatch,
   formatEditableTimestamp,
+  hasOverlappingRanges,
   mergeTimedRanges,
   parseEditableTimestamp,
   getTranscriptLinesOverlappingRange,
@@ -149,31 +150,47 @@ export default function ClipSentenceEditor({ clip, transcriptSegments, sourceDur
       setMessage('Enter valid Start/End times as HH:MM:SS.mmm; End must be after Start and within the source.');
       return;
     }
-    const chronological = [...parsedSentences].sort((a, b) => a.start - b.start);
-    if (chronological.some((sentence, index) => index > 0 && sentence.start < chronological[index - 1].end)) {
-      setTimestampError(true);
-      setMessage('Sentence timestamps cannot overlap.');
-      return;
-    }
     const wordRanges = parsedSentences.flatMap(sentence => (
       (sentence.words || [])
         .filter(word => !word.removed)
         .map(word => ({ start: word.start, end: word.end }))
     ));
     const hasWordLevelEdits = parsedSentences.some(sentence => sentence.words?.some(word => word.removed));
+    const hasOverlappingSentenceTimes = hasOverlappingRanges(parsedSentences);
+    const originalById = new Map(originalSentences.map(sentence => [sentence.sentenceId, sentence]));
+    const hasTimestampEdits = parsedSentences.some(sentence => {
+      const original = originalById.get(sentence.sentenceId);
+      return original && (sentence.start !== original.start || sentence.end !== original.end);
+    });
+    const retainedOriginalOrder = originalSentences
+      .filter(sentence => parsedSentences.some(item => item.sentenceId === sentence.sentenceId))
+      .map(sentence => sentence.sentenceId);
+    const hasSentenceReordering = parsedSentences.some(
+      (sentence, index) => sentence.sentenceId !== retainedOriginalOrder[index],
+    );
+    if (
+      !hasWordLevelEdits
+      && hasOverlappingSentenceTimes
+      && (hasTimestampEdits || hasSentenceReordering)
+    ) {
+      setTimestampError(true);
+      setMessage('Sentence timestamps cannot overlap.');
+      return;
+    }
     if (hasWordLevelEdits && !wordRanges.length) {
       setMessage('Keep at least one word in the clip.');
       return;
     }
     setSaving(true);
     setMessage('');
-    const basePatch = buildClipSentenceEditPatch(clip, parsedSentences, originalSentences);
-    const hasWordEdits = parsedSentences.some(sentence => sentence.words?.some(word => word.removed));
+    const basePatch = buildClipSentenceEditPatch(clip, parsedSentences, originalSentences, hasWordLevelEdits);
     const patch = {
       ...basePatch,
-      sentenceEdits: hasWordEdits
+      sentenceEdits: hasWordLevelEdits
         ? mergeTimedRanges(wordRanges)
-        : basePatch.sentenceEdits,
+        : hasOverlappingSentenceTimes
+          ? mergeTimedRanges(basePatch.sentenceEdits)
+          : basePatch.sentenceEdits,
     };
     try {
       const saved = await onSave(clip._id, patch);
@@ -196,7 +213,7 @@ export default function ClipSentenceEditor({ clip, transcriptSegments, sourceDur
           <div className="clip-sentence-editor-heading">
             <div>
               <strong>Clip words and sentences</strong>
-              <p className="muted">Remove words or sentences from the generated reel. The matching audio and video ranges will be cut.</p>
+              <p className="muted">Prefer full sentences or natural pauses. Word-level cuts are available, but cutting mid-word can clip speech. Audio fades and the selected video transition are applied when rendering.</p>
               {sentences.some(sentence => sentence.start < Number(clip.start) || sentence.end > Number(clip.end)) && (
                 <p className="muted">Saving will extend the clip trim to keep these sentences whole.</p>
               )}
