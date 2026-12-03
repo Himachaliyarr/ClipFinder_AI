@@ -66,7 +66,7 @@ export default function PodcastDetailPage() {
   const [activeTab, setActiveTab] = useState('transcript');
   const [aspectRatio, setAspectRatio] = useState('9:16');
   const [renderOutputFormat, setRenderOutputFormat] = useState('mp4');
-  const [visualTransition, setVisualTransition] = useState('dissolve');
+  const [visualTransition, setVisualTransition] = useState('cut');
   const [audioTransition, setAudioTransition] = useState('balanced');
   const [punchIn, setPunchIn] = useState(false);
   const [normalizeAudio, setNormalizeAudio] = useState(false);
@@ -390,8 +390,8 @@ export default function PodcastDetailPage() {
               value={visualTransition}
               onChange={event => setVisualTransition(event.target.value)}
             >
-              <option value="dissolve">Subtle dissolve</option>
-              <option value="cut">Hard cut + soft audio</option>
+              <option value="dissolve">Soft dissolve · 0.2 s (same framing only)</option>
+              <option value="cut">Clean cut + soft audio (recommended)</option>
             </select>
           </label>
           <label>

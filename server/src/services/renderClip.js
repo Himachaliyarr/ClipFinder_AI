@@ -146,7 +146,7 @@ export function getFinalRenderOptions(format = 'mp4') {
   }
   throw new Error('Output format must be mp4 or mov');
 }
-const SPLICE_TRANSITION_SECONDS = 0.1;
+const SPLICE_TRANSITION_SECONDS = 0.2;
 const youtubeDownloads = new Map();
 const ffmpeg = () => config.ffmpegPath;
 const ffprobe = () => config.renderFfprobePath;
@@ -667,7 +667,7 @@ export async function renderClip({ clip, podcast, settings = {}, signal, onProgr
       width,
       height,
       outputFormat: settings.outputFormat || 'mp4',
-      visualTransition: settings.visualTransition || 'dissolve',
+      visualTransition: settings.visualTransition || 'cut',
       audioTransition: settings.audioTransition || 'balanced',
       punchIn: settings.punchIn === true,
       normalizeAudio: settings.normalizeAudio === true,

@@ -1029,6 +1029,9 @@ summary:focus-visible {
 }
 
 .detail-tabs {
+  position: sticky;
+  z-index: 15;
+  top: 0;
   display: flex;
   gap: 6px;
   margin: 22px 0 14px;
@@ -1037,6 +1040,7 @@ summary:focus-visible {
   border: 1px solid #303237;
   border-radius: 12px;
   background: #191b1f;
+  box-shadow: 0 8px 18px #0003;
   scrollbar-width: thin;
 }
 
@@ -2004,6 +2008,10 @@ a:focus-visible {
 }
 
 @media (max-width: 750px) {
+  .detail-tabs {
+    top: 61px;
+  }
+
   .workflow-stepper {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

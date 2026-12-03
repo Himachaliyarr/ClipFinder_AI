@@ -1253,7 +1253,7 @@ r.post('/clips/:clipId/render', auth, allow('admin','editor'), wrap(async (req, 
   if (!['9:16', '1:1', '16:9'].includes(aspectRatio)) return res.status(400).json({ error: 'Aspect ratio must be 9:16, 1:1, or 16:9' });
   const outputFormat = req.body?.outputFormat ?? 'mp4';
   if (!['mp4', 'mov'].includes(outputFormat)) return res.status(400).json({ error: 'Output format must be mp4 or mov' });
-  const visualTransition = req.body?.visualTransition ?? 'dissolve';
+  const visualTransition = req.body?.visualTransition ?? 'cut';
   if (!['dissolve', 'cut'].includes(visualTransition)) return res.status(400).json({ error: 'Visual transition must be dissolve or cut' });
   const audioTransition = req.body?.audioTransition ?? 'balanced';
   if (!['balanced', 'j-cut', 'l-cut'].includes(audioTransition)) return res.status(400).json({ error: 'Audio transition must be balanced, j-cut or l-cut' });
