@@ -729,6 +729,9 @@
 }
 
 .login[data-theme="light"] {
+  width: 100%;
+  max-width: none;
+  margin: 0;
   background:
     radial-gradient(ellipse at 18% 18%, #c79b4118, transparent 38%),
     linear-gradient(to bottom, #faf8f3, #f5f2ea);

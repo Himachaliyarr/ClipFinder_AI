@@ -16,6 +16,19 @@
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="AI Podcast Clip Generator | ClipFinder AI" />
     <meta name="twitter:description" content="Turn podcasts, interviews and long-form videos into shareable short clips." />
+    <script>
+      (() => {
+        let theme = "dark";
+        try {
+          theme = localStorage.getItem("cf_theme") === "light" ? "light" : "dark";
+        } catch (error) {
+          console.error("Could not read the saved ClipFinder theme.", error);
+        }
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content =
+          theme === "light" ? "#f6f4ef" : "#101113";
+      })();
+    </script>
     <link rel="stylesheet" href="./src/marketing.css" />
     <script type="application/ld+json">
       {
@@ -37,6 +50,16 @@
       <nav aria-label="Main navigation">
         <a href="#how-it-works">How it works</a>
         <a href="#features">Features</a>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">
+          <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+          </svg>
+          <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.2 15.3A8.8 8.8 0 0 1 8.7 3.8 8.9 8.9 0 1 0 20.2 15.3Z" />
+          </svg>
+          <span class="theme-toggle-label">Light mode</span>
+        </button>
         <a class="nav-sign-in" href="/app.html">Team sign in</a>
       </nav>
     </header>
@@ -124,5 +147,32 @@
       </a>
       <span>AI-assisted video clipping for creator teams.</span>
     </footer>
+    <script>
+      const themeRoot = document.documentElement;
+      const themeButton = document.querySelector("[data-theme-toggle]");
+      const themeLabel = themeButton.querySelector(".theme-toggle-label");
+      const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+
+      function updateThemeButton(theme) {
+        const nextTheme = theme === "light" ? "dark" : "light";
+        const label = `${nextTheme === "light" ? "Light" : "Dark"} mode`;
+        themeLabel.textContent = label;
+        themeButton.setAttribute("aria-label", `Switch to ${nextTheme} mode`);
+        themeButton.title = `Switch to ${nextTheme} mode`;
+      }
+
+      updateThemeButton(themeRoot.dataset.theme);
+      themeButton.addEventListener("click", () => {
+        const nextTheme = themeRoot.dataset.theme === "light" ? "dark" : "light";
+        themeRoot.dataset.theme = nextTheme;
+        themeColorMeta.content = nextTheme === "light" ? "#f6f4ef" : "#101113";
+        updateThemeButton(nextTheme);
+        try {
+          localStorage.setItem("cf_theme", nextTheme);
+        } catch (error) {
+          console.error("Could not save the ClipFinder theme.", error);
+        }
+      });
+    </script>
   </body>
 </html>

@@ -2228,6 +2228,12 @@ a:focus-visible {
   line-height: 1.5;
 }
 
+.login {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
 /* Mobile workspace layout */
 @media (max-width: 750px) {
   html,
