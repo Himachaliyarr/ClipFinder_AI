@@ -500,11 +500,13 @@
   outline-offset: 3px;
 }
 
-.app[data-theme="light"] .clip-preview-backdrop {
+.app[data-theme="light"] .clip-preview-backdrop,
+.clip-preview-portal[data-theme="light"] .clip-preview-backdrop {
   background: #1e1e1e66;
 }
 
 .app[data-theme="light"] .clip-preview-modal,
+.clip-preview-portal[data-theme="light"] .clip-preview-modal,
 .app[data-theme="light"] .notification-popover,
 .app[data-theme="light"] [role="dialog"] {
   color: var(--light-text);
@@ -630,6 +632,7 @@
 .app[data-theme="light"] .backup-health,
 .app[data-theme="light"] .workflow-stepper,
 .app[data-theme="light"] .clip-preview-modal,
+.clip-preview-portal[data-theme="light"] .clip-preview-modal,
 .app[data-theme="light"] .notification-popover {
   border-color: #e8e2d7;
   border-radius: var(--light-card-radius);

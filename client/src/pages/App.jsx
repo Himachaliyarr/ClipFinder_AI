@@ -1896,6 +1896,7 @@ export default function App() {
                 selected,
                 clips,
                 busy,
+                theme,
                 sourceKind,
                 speakerKey,
                 extraFiles,

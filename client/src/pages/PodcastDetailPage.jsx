@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle, PlayCircle, Trash2 } from 'lucide-react';
 import { formatClipTimecode, formatTranscriptTimestamp, getTranscriptLinesInRange, parseClipTimecode } from '../utils/transcript.js';
 import PodcastJobProgress, {
@@ -30,6 +31,7 @@ export default function PodcastDetailPage() {
     hasOpusClipJob,
     assignees,
     savingTranscript,
+    theme,
     previewSource,
     uploadProgress,
   } = data;
@@ -944,53 +946,58 @@ export default function PodcastDetailPage() {
             </div>
           ) : null}
         </div>
-      {previewSource && (
-        <div className="clip-preview-backdrop" role="presentation" onClick={closeSourcePreview}>
-          <section className="clip-preview-modal" role="dialog" aria-modal="true" aria-labelledby="clip-preview-title" onClick={event => event.stopPropagation()}>
-            <div className="clip-preview-header">
-              <h3 id="clip-preview-title">{previewSource.title}</h3>
-              <button type="button" className="secondary" onClick={closeSourcePreview}>Close preview</button>
+      {(previewSource || renderedPreviewUrl) && createPortal(
+        <div className="clip-preview-portal" data-theme={theme}>
+          {previewSource && (
+            <div className="clip-preview-backdrop" role="presentation" onClick={closeSourcePreview}>
+              <section className="clip-preview-modal" role="dialog" aria-modal="true" aria-labelledby="clip-preview-title" onClick={event => event.stopPropagation()}>
+                <div className="clip-preview-header">
+                  <h3 id="clip-preview-title">{previewSource.title}</h3>
+                  <button type="button" className="secondary" onClick={closeSourcePreview}>Close preview</button>
+                </div>
+                {previewSource.type === 'youtube' ? (
+                  <>
+                    <iframe
+                      key={previewSource.url}
+                      src={previewSource.url}
+                      title={`${previewSource.title} YouTube preview`}
+                      allow="autoplay; encrypted-media; picture-in-picture"
+                      allowFullScreen
+                      referrerPolicy="strict-origin-when-cross-origin"
+                    />
+                    <p className="muted">Previewing {previewSource.start.toFixed(1)}–{previewSource.end.toFixed(1)} seconds. Some YouTube videos may not allow embedded playback.</p>
+                  </>
+                ) : (
+                  <>
+                    <video
+                      key={previewSource.url}
+                      src={previewSource.url}
+                      controls
+                      autoPlay
+                      onLoadedMetadata={event => { event.currentTarget.currentTime = previewSource.start; }}
+                      onTimeUpdate={event => {
+                        if (event.currentTarget.currentTime >= previewSource.end) event.currentTarget.pause();
+                      }}
+                    />
+                    <p className="muted">Previewing {previewSource.start.toFixed(1)}–{previewSource.end.toFixed(1)} seconds from the source.</p>
+                  </>
+                )}
+              </section>
             </div>
-            {previewSource.type === 'youtube' ? (
-              <>
-                <iframe
-                  key={previewSource.url}
-                  src={previewSource.url}
-                  title={`${previewSource.title} YouTube preview`}
-                  allow="autoplay; encrypted-media; picture-in-picture"
-                  allowFullScreen
-                  referrerPolicy="strict-origin-when-cross-origin"
-                />
-                <p className="muted">Previewing {previewSource.start.toFixed(1)}–{previewSource.end.toFixed(1)} seconds. Some YouTube videos may not allow embedded playback.</p>
-              </>
-            ) : (
-              <>
-                <video
-                  key={previewSource.url}
-                  src={previewSource.url}
-                  controls
-                  autoPlay
-                  onLoadedMetadata={event => { event.currentTarget.currentTime = previewSource.start; }}
-                  onTimeUpdate={event => {
-                    if (event.currentTarget.currentTime >= previewSource.end) event.currentTarget.pause();
-                  }}
-                />
-                <p className="muted">Previewing {previewSource.start.toFixed(1)}–{previewSource.end.toFixed(1)} seconds from the source.</p>
-              </>
-            )}
-          </section>
-        </div>
-      )}
-      {renderedPreviewUrl && (
-        <div className="clip-preview-backdrop" role="presentation" onClick={() => setRenderedPreviewUrl(null)}>
-          <section className="clip-preview-modal rendered-preview-modal" role="dialog" aria-modal="true" aria-label="Rendered clip preview" onClick={event => event.stopPropagation()}>
-            <div className="clip-preview-header">
-              <h3>Rendered clip preview</h3>
-              <button type="button" className="secondary" onClick={() => setRenderedPreviewUrl(null)}>Close preview</button>
+          )}
+          {renderedPreviewUrl && (
+            <div className="clip-preview-backdrop" role="presentation" onClick={() => setRenderedPreviewUrl(null)}>
+              <section className="clip-preview-modal rendered-preview-modal" role="dialog" aria-modal="true" aria-label="Rendered clip preview" onClick={event => event.stopPropagation()}>
+                <div className="clip-preview-header">
+                  <h3>Rendered clip preview</h3>
+                  <button type="button" className="secondary" onClick={() => setRenderedPreviewUrl(null)}>Close preview</button>
+                </div>
+                <video src={renderedPreviewUrl} controls autoPlay />
+              </section>
             </div>
-            <video src={renderedPreviewUrl} controls autoPlay />
-          </section>
-        </div>
+          )}
+        </div>,
+        document.body,
       )}
       {showReelStoryPicker && (
         <div className="clip-preview-backdrop" role="presentation" onClick={() => setShowReelStoryPicker(false)}>

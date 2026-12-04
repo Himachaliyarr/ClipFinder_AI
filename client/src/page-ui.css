@@ -721,6 +721,15 @@ summary:focus-visible {
   background: #000b;
 }
 
+.clip-preview-portal[data-theme="light"] {
+  --light-text: #1e1e1e;
+  --light-surface: #fff;
+  --light-surface-alt: #faf8f3;
+  --light-border: #e8e2d7;
+  --light-card-radius: 20px;
+  --light-shadow: 0 4px 12px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
 .clip-preview-modal {
   width: min(900px, 100%);
   max-height: 90vh;
@@ -942,7 +951,8 @@ summary:focus-visible {
   color: #4c5360;
 }
 
-.app[data-theme="light"] .clip-preview-modal {
+.app[data-theme="light"] .clip-preview-modal,
+.clip-preview-portal[data-theme="light"] .clip-preview-modal {
   border-color: #e3e6ec;
   background: #fff;
 }
@@ -3009,6 +3019,7 @@ select:focus {
 .app[data-theme="light"] .team-section,
 .app[data-theme="light"] .podcast-filters,
 .app[data-theme="light"] .clip-preview-modal,
+.clip-preview-portal[data-theme="light"] .clip-preview-modal,
 .app[data-theme="light"] .notification-popover {
   border-color: #e3e6ec;
   background:
