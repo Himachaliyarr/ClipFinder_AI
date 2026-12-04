@@ -236,8 +236,18 @@ export default function App() {
 
   useEffect(() => {
     if (!showWelcome) return undefined;
+
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+
     const timer = setTimeout(() => setShowWelcome(false), 1900);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overflow = previousHtmlOverflow;
+    };
   }, [showWelcome]);
 
   useEffect(() => {
@@ -1664,7 +1674,7 @@ export default function App() {
 
   return (
     <div
-      className={`app${showWelcome ? " is-welcoming" : ""}`}
+      className={`app${showWelcome ? " is-welcoming" : ""}${page === "activity" ? " activity-view" : ""}`}
       data-theme={theme}
     >
       {showWelcome && <WelcomeScreen name={currentUser?.name} />}

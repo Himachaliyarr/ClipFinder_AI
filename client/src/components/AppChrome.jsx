@@ -230,6 +230,17 @@ export function WorkspaceHeader({
   retryingNotificationIds = new Set(),
 }) {
   const notificationDetailsRef = useRef(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      await onRefresh();
+    } finally {
+      setIsRefreshing(false);
+    }
+  }
 
   useEffect(() => {
     const closeOnOutsideInteraction = event => {
@@ -294,8 +305,14 @@ export function WorkspaceHeader({
             </section>
           </details>
         </div>
-        <button className="secondary" onClick={onRefresh}>
-          <RefreshCw size={16} /> Refresh
+        <button
+          className={`secondary refresh-button${isRefreshing ? " is-refreshing" : ""}`}
+          onClick={handleRefresh}
+          disabled={isRefreshing}
+          aria-busy={isRefreshing}
+        >
+          <RefreshCw className="refresh-icon" size={16} />
+          {isRefreshing ? "Refreshing" : "Refresh"}
         </button>
       </div>
     </header>

@@ -152,7 +152,7 @@ function getActivitySummary(event) {
 
 export function RecentActivityPage({ activity = [], busy = false, onClearActivity }) {
   return (
-    <section className="team-section" aria-labelledby="recent-activity-heading">
+    <section className="team-section activity-page" aria-labelledby="recent-activity-heading">
       <div className="activity-heading">
         <h3 id="recent-activity-heading" className="sectiontitle">Recent activity</h3>
         <button

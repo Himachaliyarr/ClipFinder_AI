@@ -214,10 +214,11 @@ input[type=file]::file-selector-button{margin-right:10px;padding:8px 11px;border
 @keyframes card-enter{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 .app>aside,.app>.main{transition:opacity .3s ease,filter .3s ease}
 .app.is-welcoming>aside,.app.is-welcoming>.main{opacity:0;visibility:hidden;filter:blur(5px);pointer-events:none}
-.welcome-screen{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 42%,#29251d 0,#151619 48%,#101113 78%);animation:welcome-screen-enter .28s ease both}
+.welcome-screen{position:fixed;inset:0;z-index:50;width:100%;height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;overscroll-behavior:none;touch-action:none;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 42%,#29251d 0,#151619 48%,#101113 78%);animation:welcome-screen-enter .28s ease both}
+.app.is-welcoming{height:100vh;overflow:hidden;overscroll-behavior:none}
 .welcome-screen:before,.welcome-screen:after{content:"";position:absolute;width:min(70vw,620px);aspect-ratio:1;border:1px solid #c79b4120;border-radius:50%;pointer-events:none;animation:welcome-orbit 8s linear infinite}
 .welcome-screen:after{width:min(48vw,420px);border-color:#c79b4118;animation-direction:reverse;animation-duration:12s}
-.welcome-orb{z-index:1;display:grid;place-items:center;width:76px;height:76px;margin-bottom:26px;border:1px solid #eac36e70;border-radius:25px;color:#f0cc75;background:linear-gradient(145deg,#c79b4130,#c79b410b);box-shadow:0 0 70px #c79b4130;animation:welcome-orb-in .6s cubic-bezier(.18,.8,.25,1.2) both}
+.welcome-orb{z-index:1;display:grid;place-items:center;width:auto;height:auto;margin-bottom:26px;border:0;border-radius:0;color:#f0cc75;background:none;box-shadow:none;animation:welcome-orb-in .6s cubic-bezier(.18,.8,.25,1.2) both}
 .welcome-kicker,.welcome-screen h2,.welcome-subtitle,.welcome-progress{z-index:1}
 .welcome-kicker{margin:0 0 12px;color:#d4bd87;font-size:11px;font-weight:700;letter-spacing:2.4px}
 .welcome-kicker span{padding:0 5px;color:#eac36e}
@@ -236,7 +237,7 @@ input[type=file]::file-selector-button{margin-right:10px;padding:8px 11px;border
 [data-theme="light"] .welcome-screen{background:radial-gradient(ellipse at 50% 42%,#fff5dc 0,#f6f3eb 48%,#f4f6fa 78%)}
 [data-theme="light"] .welcome-screen:before{border-color:#9a702525}
 [data-theme="light"] .welcome-screen:after{border-color:#9a70251a}
-[data-theme="light"] .welcome-orb{border-color:#b6873670;color:#9a7025;background:linear-gradient(145deg,#c79b412c,#c79b4108);box-shadow:0 0 70px #c79b4120}
+[data-theme="light"] .welcome-orb{border:0;color:#9a7025;background:none;box-shadow:none}
 [data-theme="light"] .welcome-orb .welcome-logo{filter:drop-shadow(0 1px 0 #172033) drop-shadow(0 3px 7px #172033a6)}
 [data-theme="light"] .welcome-kicker{color:#81621e}
 [data-theme="light"] .welcome-screen h2{color:#242833}
@@ -249,16 +250,476 @@ input[type=file]::file-selector-button{margin-right:10px;padding:8px 11px;border
 @keyframes login-card-enter{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:480px){.welcome-orb{width:64px;height:64px;border-radius:21px}.welcome-subtitle{font-size:14px}}
 .login-success-screen{--welcome-dock-x:122px;--welcome-dock-y:45px}
-.welcome-brand-lockup{position:absolute;z-index:1;top:50%;left:50%;display:flex;align-items:center;gap:12px;white-space:nowrap;animation:welcome-brand-dock 1.8s cubic-bezier(.2,.75,.25,1) both}
-.welcome-brand-lockup .welcome-orb{flex:0 0 auto;width:64px;height:64px;margin:0}
+.welcome-brand-lockup{position:relative;z-index:1;top:auto;left:auto;display:flex;align-items:center;justify-content:center;gap:12px;white-space:nowrap;transform:none}
+.welcome-brand-lockup .welcome-orb{flex:0 0 auto;width:auto;height:auto;margin:0}
+.login-success-screen .welcome-brand-lockup{animation:welcome-logo-enter 1.8s cubic-bezier(.2,.75,.25,1) both}
+.login-success-screen .welcome-orb{animation:welcome-orb-in .6s cubic-bezier(.18,.8,.25,1.2) both}
 .welcome-brand-title{margin:0!important;font-size:clamp(34px,6vw,54px)!important;white-space:nowrap;animation:none!important}
 .welcome-brand-title strong{display:inline-block}
-.welcome-login-copy{position:absolute;z-index:1;top:calc(50% + 86px);left:50%;width:max-content;max-width:calc(100vw - 32px);text-align:center;animation:welcome-copy-fade 1.8s ease both}
+.welcome-login-copy{position:relative;z-index:1;top:auto;left:auto;width:max-content;max-width:calc(100vw - 32px);margin:22px 0 0;text-align:center;transform:none;animation:welcome-copy-fade 1.8s ease both}
 .welcome-login-copy h2{animation:welcome-copy-in .55s .08s ease both}
 .welcome-login-copy .welcome-subtitle{margin:12px 0 0}
-@keyframes welcome-brand-dock{0%{opacity:0;transform:translate(-50%,-50%) scale(.72)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}34%,52%{transform:translate(-50%,-50%) scale(1)}100%{opacity:1;transform:translate(calc(-50% + var(--welcome-dock-x) - 50vw),calc(-50% + var(--welcome-dock-y) - 50vh)) scale(.53)}}
-@keyframes welcome-copy-fade{0%,18%{opacity:0;transform:translate(-50%,10px)}34%,52%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-10px)}}
-@media(max-width:750px){.login-success-screen{--welcome-dock-x:116px;--welcome-dock-y:29px}.welcome-brand-lockup{gap:8px}}
+@keyframes welcome-logo-enter{0%{opacity:0;transform:scale(.72)}18%{opacity:1;transform:scale(1.05)}34%,86%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.96)}}
+@keyframes welcome-copy-fade{0%,18%{opacity:0;transform:translateY(10px)}34%,52%{opacity:1;transform:translateY(0)}86%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-8px)}}
+@media(max-width:750px){.welcome-brand-lockup{gap:8px}.welcome-login-copy{margin-top:16px}.login-success-screen .welcome-brand-lockup .welcome-orb{width:auto;height:auto}}
+
+/* Premium login, intro, and workspace lighting */
+:root {
+  --pointer-x: 50%;
+  --pointer-y: 50%;
+  --cinematic-ease: cubic-bezier(.2, .75, .25, 1);
+}
+
+.login {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  perspective: 1800px;
+  background:
+    radial-gradient(
+      circle at var(--pointer-x) var(--pointer-y),
+      #c79b4112 0,
+      transparent 24%
+    ),
+    radial-gradient(ellipse at 18% 18%, #c79b4110 0, transparent 38%),
+    #101113;
+}
+
+.login:before,
+.login:after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: min(48vw, 660px);
+  aspect-ratio: 1;
+  border: 1px solid #c79b4122;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 70px #c79b4108,
+    0 0 70px #c79b4105;
+  animation: cinematic-orbit 24s linear infinite;
+}
+
+.login:before {
+  left: -24vw;
+  bottom: -36vw;
+}
+
+.login:after {
+  top: -31vw;
+  right: -20vw;
+  width: min(38vw, 520px);
+  border-style: dashed;
+  animation-direction: reverse;
+  animation-duration: 31s;
+}
+
+.login-intro {
+  position: relative;
+  z-index: 1;
+  transform:
+    translateZ(24px)
+    translate(
+      var(--pointer-dxpx, 0),
+      var(--pointer-dypx, 0)
+    );
+  transition: transform .18s linear;
+}
+
+.login-intro .brand-logo {
+  filter: drop-shadow(0 14px 24px #c79b4130);
+}
+
+.login-panel {
+  position: relative;
+  z-index: 2;
+  transform-style: preserve-3d;
+  perspective: 1000px;
+}
+
+.login form {
+  position: relative;
+  overflow: hidden;
+  border-color: #ffffff12;
+  background:
+    linear-gradient(145deg, #ffffff05, transparent 40%),
+    #191b1f;
+  box-shadow:
+    inset 0 1px #ffffff10,
+    28px 38px 74px #00000066,
+    -10px 16px 34px #c79b4108,
+    0 5px 0 #08090a;
+  backdrop-filter: blur(18px) saturate(112%);
+  -webkit-backdrop-filter: blur(18px) saturate(112%);
+  transform:
+    translateZ(38px)
+    rotateY(-1.5deg)
+    rotateX(.5deg);
+  transition:
+    transform .5s var(--cinematic-ease),
+    box-shadow .5s var(--cinematic-ease);
+}
+
+.login form:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(
+      120deg,
+      transparent 34%,
+      #ffffff09 48%,
+      transparent 62%
+    );
+  transform: translateX(-100%);
+  pointer-events: none;
+  animation: login-reflection 8s 1.2s ease-in-out infinite;
+}
+
+.login-panel:hover form {
+  transform:
+    translateZ(46px)
+    translateY(-4px)
+    rotateY(1deg)
+    rotateX(-.5deg);
+  box-shadow:
+    inset 0 1px #ffffff12,
+    34px 44px 84px #00000070,
+    -12px 18px 38px #c79b410c,
+    0 7px 0 #08090a;
+}
+
+.login-field input,
+.podcast-search,
+.upload-dropzone,
+.clip-preview-modal,
+.notification-popover {
+  backdrop-filter: blur(12px) saturate(112%);
+  -webkit-backdrop-filter: blur(12px) saturate(112%);
+}
+
+.login-field input {
+  border-color: #ffffff10;
+  background:
+    linear-gradient(145deg, #ffffff04, transparent),
+    #121316;
+  box-shadow:
+    inset 0 2px 8px #00000033,
+    0 1px #ffffff08;
+  transition:
+    transform .22s var(--cinematic-ease),
+    border-color .22s ease,
+    box-shadow .22s ease,
+    background-color .22s ease;
+}
+
+.login-field input:focus {
+  border-color: #c79b41b3;
+  background:
+    linear-gradient(145deg, #ffffff05, transparent),
+    #15171a;
+  box-shadow:
+    inset 0 2px 8px #00000033,
+    0 0 0 3px #c79b4112,
+    0 12px 24px #00000028;
+  transform: translateZ(8px);
+}
+
+.login-submit,
+.hero-cta {
+  box-shadow:
+    inset 0 1px #ffe7a1,
+    0 12px 24px #c79b4128,
+    0 4px 0 #9d792f;
+}
+
+.login-submit:active,
+.hero-cta:active {
+  transform: translateY(3px) translateZ(1px) scale(.985);
+  box-shadow:
+    inset 0 2px 5px #00000022,
+    0 5px 12px #c79b4118,
+    0 1px 0 #9d792f;
+}
+
+.welcome-screen {
+  position: fixed;
+  perspective: 1800px;
+  background:
+    radial-gradient(
+      circle at var(--pointer-x) var(--pointer-y),
+      #c79b4112 0,
+      transparent 20%
+    ),
+    radial-gradient(ellipse at 50% 42%, #29251d 0, #151619 48%, #101113 78%);
+}
+
+.welcome-screen:before,
+.welcome-screen:after {
+  box-shadow:
+    inset 0 0 46px #c79b4108,
+    0 0 46px #c79b4105;
+  transform: translateZ(-20px);
+}
+
+.welcome-orb {
+  transform-style: preserve-3d;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  animation:
+    welcome-orb-in .6s cubic-bezier(.18,.8,.25,1.2) both,
+    welcome-orb-float 4s .6s ease-in-out infinite;
+}
+
+.welcome-brand-lockup {
+  transform-style: preserve-3d;
+}
+
+.welcome-login-copy {
+  text-shadow: 0 12px 36px #00000055;
+}
+
+.login[data-theme="light"] {
+  background:
+    radial-gradient(
+      circle at var(--pointer-x) var(--pointer-y),
+      #c79b4118 0,
+      transparent 24%
+    ),
+    radial-gradient(ellipse at 18% 18%, #c79b4118 0, transparent 38%),
+    #f4f6fa;
+}
+
+.login[data-theme="light"] form {
+  border-color: #dfe3ea;
+  background:
+    linear-gradient(145deg, #ffffffcf, #f8f9fbdf);
+  box-shadow:
+    inset 0 1px #ffffff,
+    28px 38px 74px #17203324,
+    -10px 16px 34px #c79b4108,
+    0 5px 0 #dfe3ea;
+}
+
+.login[data-theme="light"] .login-field input {
+  border-color: #dfe3ea;
+  background:
+    linear-gradient(145deg, #ffffff, #f8f9fb);
+  box-shadow:
+    inset 0 2px 8px #17203308,
+    0 1px #ffffff;
+}
+
+.login[data-theme="light"] .login-field input:focus {
+  border-color: #b38738;
+  box-shadow:
+    inset 0 2px 8px #17203308,
+    0 0 0 3px #c79b4112,
+    0 12px 24px #17203314;
+}
+
+[data-theme="light"] .welcome-screen {
+  background:
+    radial-gradient(
+      circle at var(--pointer-x) var(--pointer-y),
+      #c79b4120 0,
+      transparent 20%
+    ),
+    radial-gradient(ellipse at 50% 42%, #fff5dc 0, #f6f3eb 48%, #f4f6fa 78%);
+}
+
+@keyframes cinematic-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes login-reflection {
+  0%, 68% {
+    transform: translateX(-100%);
+  }
+  88%, 100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes welcome-orb-float {
+  0%, 100% {
+    transform: translateY(0) rotateY(-3deg) rotateZ(-1deg);
+  }
+  50% {
+    transform: translateY(-10px) rotateY(3deg) rotateZ(1deg);
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .login,
+  .welcome-screen {
+    perspective: none;
+  }
+
+  .login-intro,
+  .login form,
+  .login-panel:hover form,
+  .welcome-orb {
+    transform: none;
+  }
+
+  .login form,
+  .login-panel:hover form {
+    box-shadow:
+      inset 0 1px #ffffff10,
+      0 20px 44px #0000003d,
+      0 4px 0 #08090a;
+  }
+}
+
+@media (max-width: 750px) {
+  .login:before,
+  .login:after {
+    opacity: .55;
+  }
+
+  .login-intro {
+    text-shadow: 0 8px 24px #00000045;
+  }
+
+  .login form {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login:before,
+  .login:after,
+  .login form:before,
+  .welcome-orb,
+  .welcome-screen:before,
+  .welcome-screen:after {
+    animation: none !important;
+  }
+
+  .login-intro,
+  .login form,
+  .login-panel:hover form,
+  .login-field input,
+  .login-field input:focus,
+  .login-submit,
+  .hero-cta {
+    transition-duration: .01ms !important;
+  }
+
+  .login-intro,
+  .login form,
+  .login-panel:hover form,
+  .welcome-orb {
+    transform: none;
+  }
+}
+
+/* Keep logo-only animations free of the old rounded square wrapper. */
+.welcome-screen .welcome-orb,
+.welcome-screen .welcome-brand-lockup .welcome-orb,
+.welcome-screen [data-theme="light"] .welcome-orb {
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  animation: welcome-orb-in .6s cubic-bezier(.18,.8,.25,1.2) both;
+}
+
+/* Restore the original login composition and animation position. */
+.login {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(400px, .95fr);
+  align-items: center;
+  gap: clamp(48px, 8vw, 112px);
+  width: min(1200px, 100%);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 72px clamp(24px, 6vw, 80px);
+  perspective: none;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 18% 18%, #c79b4112 0, transparent 38%),
+    #101113;
+}
+
+.login:before,
+.login:after {
+  display: none;
+  animation: none;
+}
+
+.login-intro {
+  max-width: 560px;
+  transform: none !important;
+  transition: none;
+  text-shadow: none;
+}
+
+.login-panel {
+  display: flex;
+  justify-content: center;
+  transform: none !important;
+  perspective: none;
+  animation: none;
+}
+
+.login form,
+.login-panel:hover form {
+  width: min(430px, 100%);
+  transform: none !important;
+  animation: login-card-enter .6s .08s cubic-bezier(.2,.75,.25,1) both;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 24px 70px #0005;
+}
+
+.login form:before {
+  display: none;
+  animation: none;
+}
+
+.login[data-theme="light"] {
+  background:
+    radial-gradient(ellipse at 18% 18%, #c79b4118 0, transparent 38%),
+    #f4f6fa;
+}
+
+.login[data-theme="light"] form,
+.login[data-theme="light"] .login-panel:hover form {
+  box-shadow: 0 24px 70px #17203312;
+}
+
+@media (max-width: 850px) {
+  .login {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    width: min(560px, 100%);
+    padding: 88px 24px 36px;
+  }
+
+  .login-panel,
+  .login form {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .login {
+    gap: 16px;
+    padding: 68px 14px 20px;
+  }
+}
 .nav{position:relative;overflow:hidden}
 .nav::after{content:"";position:absolute;right:8px;width:5px;height:5px;border-radius:50%;background:#eac36e;opacity:0;transform:scale(.3);transition:opacity .18s ease,transform .18s cubic-bezier(.2,.75,.25,1.2)}
 .nav.active::after{opacity:1;transform:scale(1)}
@@ -628,5 +1089,28 @@ input[type=file]::file-selector-button{margin-right:10px;padding:8px 11px;border
 
   .login-submit {
     min-height: 48px;
+  }
+}
+
+.refresh-button .refresh-icon {
+  transform-origin: 50% 50%;
+}
+
+.refresh-button.is-refreshing .refresh-icon {
+  animation: refresh-spin .75s linear infinite;
+}
+
+@keyframes refresh-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refresh-button.is-refreshing .refresh-icon {
+    animation-duration: 1.5s;
   }
 }
