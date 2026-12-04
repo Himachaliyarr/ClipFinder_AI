@@ -2232,6 +2232,17 @@ a:focus-visible {
   width: 100%;
   max-width: none;
   margin: 0;
+  gap: clamp(28px, 4vw, 56px);
+}
+
+.login-panel {
+  justify-content: flex-start;
+}
+
+@media (max-width: 850px) {
+  .login-panel {
+    justify-content: center;
+  }
 }
 
 /* Mobile workspace layout */
