@@ -850,9 +850,28 @@ tbody tr:hover {
   }
 }
 
+.main.is-page-transitioning {
+  animation: workspace-page-enter 280ms cubic-bezier(.2, .75, .25, 1) both;
+}
+
+@keyframes workspace-page-enter {
+  from {
+    opacity: .78;
+    transform: perspective(1200px) translate3d(0, 8px, -10px) scale(.995);
+  }
+
+  to {
+    opacity: 1;
+    transform: perspective(1200px) translate3d(0, 0, 0) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app > aside .nav,
+  .app:before,
+  .app:after,
   .heroicon,
+  .main.is-page-transitioning,
   .metricgrid article,
   .podcard,
   .clip,
@@ -881,5 +900,11 @@ tbody tr:hover {
   .upload-dropzone:hover,
   .upload-dropzone.is-dragging {
     transform: none;
+  }
+
+  .app:before,
+  .app:after,
+  .main.is-page-transitioning {
+    animation: none !important;
   }
 }

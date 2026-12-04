@@ -766,3 +766,149 @@
     transition-duration: .01ms !important;
   }
 }
+
+.app[data-theme="light"]::before {
+  opacity: .7;
+  filter: blur(20px);
+  animation-duration: 22s;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app[data-theme="light"] .metricgrid article {
+    --metric-tilt-x: 0deg;
+    --metric-tilt-y: 0deg;
+    --metric-point-x: 50%;
+    --metric-point-y: 50%;
+    background:
+      radial-gradient(circle at var(--metric-point-x) var(--metric-point-y), #c79b4114, transparent 62%),
+      linear-gradient(135deg, #ffffff 0%, #faf8f3 100%);
+  }
+
+  .app[data-theme="light"] .metricgrid article:hover {
+    transform:
+      perspective(900px)
+      rotateX(var(--metric-tilt-x))
+      rotateY(var(--metric-tilt-y))
+      translateY(-4px)
+      translateZ(14px);
+  }
+}
+
+@supports selector(.podcast-library:has(.podcast-search:focus-within)) {
+  .app[data-theme="light"] .podcast-library:has(.podcast-search:focus-within) > :not(.podcast-filters) {
+    opacity: .56;
+    filter: saturate(.78);
+    transition: opacity 220ms ease, filter 220ms ease;
+  }
+
+  .app[data-theme="light"] .podcast-library .podcast-filters:has(.podcast-search:focus-within) {
+    position: relative;
+    z-index: 5;
+    border-color: #d3b36e;
+    box-shadow: 0 14px 30px rgba(67, 50, 19, 0.13), 0 0 0 4px #c79b4118;
+    transform: translateZ(14px);
+  }
+
+  .app[data-theme="light"] .podcast-search:focus-within {
+    position: relative;
+    z-index: 6;
+    border-color: #b18934;
+    background: #ffffff;
+    box-shadow: 0 0 0 4px #c79b4122, 0 12px 24px rgba(67, 50, 19, 0.16);
+    transform: translateY(-2px) scale(1.012);
+  }
+}
+
+.app[data-theme="light"] .clip {
+  isolation: isolate;
+  transform-style: preserve-3d;
+}
+
+.app[data-theme="light"] .clip-card-meta {
+  position: relative;
+  z-index: 2;
+  transform: translateZ(16px);
+  transition: transform 220ms cubic-bezier(.2, .75, .25, 1);
+}
+
+.app[data-theme="light"] .clipbody {
+  position: relative;
+  z-index: 1;
+  transform: translateZ(8px);
+}
+
+.app[data-theme="light"] .clip .score {
+  border: 1px solid #e4d1a5;
+  background: linear-gradient(145deg, #fffaf0, #f5ebd4);
+  box-shadow: inset 0 1px #ffffff, 0 7px 16px rgba(112, 80, 20, 0.13);
+}
+
+.app[data-theme="light"] .clip-preview-action,
+.app[data-theme="light"] .clip-transcript-action {
+  position: relative;
+  z-index: 3;
+  transform: translateZ(12px);
+  box-shadow: 0 5px 14px rgba(40, 31, 12, 0.1);
+}
+
+.app[data-theme="light"] .clip:hover .clip-card-meta {
+  transform: translateZ(22px);
+}
+
+.app[data-theme="light"] .clip-transcript-excerpt {
+  border-color: #c79b41;
+  background: linear-gradient(135deg, #faf8f3, #f5ebd4);
+  box-shadow: inset 0 1px #ffffff, 0 5px 12px rgba(40, 31, 12, 0.06);
+}
+
+.app[data-theme="light"] .render-settings-panel {
+  border-color: var(--light-border);
+  border-radius: 18px;
+  background: linear-gradient(135deg, #ffffff 0%, #faf8f3 100%);
+  box-shadow: var(--light-shadow);
+}
+
+.app[data-theme="light"] .render-settings-panel summary {
+  color: #74551a;
+}
+
+.app[data-theme="light"] .render-settings-fields > label:not(.render-option-toggle) {
+  color: #514d45;
+}
+
+.app[data-theme="light"] .render-settings-fields > label:not(.render-option-toggle) select {
+  border-color: var(--light-border);
+  color: var(--light-text);
+  background: #ffffff;
+}
+
+.app[data-theme="light"] .render-settings-fields > .render-option-toggle {
+  border-color: var(--light-border);
+  color: #39362f;
+  background: linear-gradient(135deg, #ffffff, #faf8f3);
+  box-shadow: inset 0 1px #ffffff, 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.app[data-theme="light"] .render-settings-fields .render-guidance {
+  border-color: var(--light-border);
+  color: var(--light-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app[data-theme="light"] .metricgrid article:hover {
+    transform: none !important;
+  }
+
+  .app[data-theme="light"] .clip-card-meta,
+  .app[data-theme="light"] .clip-preview-action,
+  .app[data-theme="light"] .clip-transcript-action,
+  .app[data-theme="light"] .podcast-library > :not(.podcast-filters) {
+    transition-duration: .01ms !important;
+  }
+
+  .app[data-theme="light"] .clip-card-meta,
+  .app[data-theme="light"] .clip-preview-action,
+  .app[data-theme="light"] .clip-transcript-action {
+    transform: none !important;
+  }
+}

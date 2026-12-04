@@ -110,6 +110,22 @@ export default function App() {
     if (savedPage === "detail" && savedPodcastId) return "detail";
     return ["dashboard", "team", "activity"].includes(savedPage) ? savedPage : "dashboard";
   });
+  const pageTransitionRef = useRef(null);
+  const previousPageRef = useRef(page);
+  useEffect(() => {
+    if (previousPageRef.current === page) return;
+    previousPageRef.current = page;
+    const main = pageTransitionRef.current;
+    if (!main || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    main.classList.remove("is-page-transitioning");
+    void main.offsetWidth;
+    main.classList.add("is-page-transitioning");
+    const timer = window.setTimeout(() => {
+      main.classList.remove("is-page-transitioning");
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [page]);
   const [savedPodcastId] = useState(
     () => sessionStorage.getItem("cf_selected_podcast_id") || "",
   );
@@ -1709,7 +1725,7 @@ export default function App() {
           setLoginError("");
         }}
       />
-      <main className="main" id="workspace-main" tabIndex={-1}>
+      <main ref={pageTransitionRef} className="main" id="workspace-main" tabIndex={-1}>
         <WorkspaceHeader
           page={page}
           title={
