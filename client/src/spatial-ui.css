@@ -35,7 +35,8 @@
 }
 
 .app > aside {
-  position: sticky;
+  position: fixed;
+  inset: 0 auto 0 0;
   z-index: 4;
   isolation: isolate;
   overflow-y: hidden;
@@ -809,6 +810,9 @@ tbody tr:hover {
 
 @media (max-width: 760px) {
   .app > aside {
+    inset: 0 0 auto 0;
+    width: 100%;
+    height: var(--workspace-mobile-sidebar-height);
     z-index: 5;
   }
 

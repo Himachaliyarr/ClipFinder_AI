@@ -1,15 +1,27 @@
 .app {
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+:root {
+  --workspace-sidebar-width: 245px;
+  --workspace-mobile-sidebar-height: 58px;
 }
 
 html,
-body,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 #root {
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
 }
 
 .upload-panel {
@@ -1264,7 +1276,7 @@ a:focus-visible {
   }
 
   .app > aside {
-    position: sticky;
+    position: fixed;
     z-index: 20;
     top: 0;
     align-self: stretch;
@@ -3147,5 +3159,50 @@ select:focus {
   .activityitem:hover,
   .hero:hover .heroicon {
     transform: none;
+  }
+}
+
+/* Keep the workspace navigation in one viewport location across every page. */
+.app > aside {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--workspace-sidebar-width);
+  height: 100vh;
+  height: 100dvh;
+}
+
+.app > .main {
+  width: calc(100% - var(--workspace-sidebar-width));
+  max-width: calc(1500px + var(--workspace-sidebar-width));
+  margin: 0 0 0 var(--workspace-sidebar-width);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+@media (max-width: 750px) {
+  .app {
+    display: block;
+  }
+
+  .app > aside {
+    inset: 0 0 auto 0;
+    width: 100%;
+    height: var(--workspace-mobile-sidebar-height);
+  }
+
+  .app > .main {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding-top: calc(var(--workspace-mobile-sidebar-height) + 22px);
+  }
+}
+
+@media (max-width: 480px) {
+  .app > .main {
+    padding-top: calc(var(--workspace-mobile-sidebar-height) + 18px);
   }
 }
