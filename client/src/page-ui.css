@@ -2182,10 +2182,16 @@ a:focus-visible {
   flex: 1 1 0;
   min-height: 0;
   align-content: start;
+  grid-auto-rows: max-content;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
   padding: 4px;
+}
+
+.activity-page .activityitem {
+  min-height: max-content;
+  align-content: start;
 }
 
 .render-settings-panel {
