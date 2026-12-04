@@ -1,3 +1,17 @@
+.app {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 .upload-panel {
   display: block;
   scroll-margin-top: 20px;
