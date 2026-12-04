@@ -2232,16 +2232,30 @@ a:focus-visible {
   width: 100%;
   max-width: none;
   margin: 0;
-  gap: clamp(28px, 4vw, 56px);
+  grid-template-columns: minmax(0, 500px) minmax(380px, 430px);
+  justify-content: center;
+  gap: clamp(48px, 6vw, 88px);
 }
 
 .login-panel {
   justify-content: flex-start;
 }
 
-@media (max-width: 850px) {
+@media (max-width: 1000px) {
+  .login {
+    grid-template-columns: minmax(0, 560px);
+    gap: 28px;
+    justify-content: center;
+  }
+
   .login-panel {
     justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .login {
+    gap: 16px;
   }
 }
 
