@@ -15,7 +15,10 @@
       "client/src/components/PodcastCard.jsx",
       "client/src/components/TranscriptPanel.jsx"
     ],
-    "assets": ["client/public/clipfinder-workflow.svg"],
+    "assets": [
+      "client/public/clipfinder-workflow.svg",
+      "client/public/clipfinder-headphones.png"
+    ],
     "instructions": [".21st/DESIGN.md"]
   },
   "design": {
@@ -74,7 +77,8 @@
     ]
   },
   "decisions": [
-    "Keep the existing dark audio-workspace identity and warm accent; add original waveform and clip-frame artwork."
+    "Keep the existing dark audio-workspace identity and warm accent; add original waveform and clip-frame artwork.",
+    "Match the approved dashboard hero reference with the exact headphone image crop from the user's screenshot, preserving its original headphone artwork and background in a reserved left column, with one New Podcast action, three workflow benefits, and responsive stacking."
   ],
   "evidence": [
     {

@@ -4,11 +4,15 @@ import {
   ArrowRight,
   Check,
   Clapperboard,
+  Film,
+  Plus,
   Search,
   Settings,
+  Sparkles,
   Upload,
   X,
   Youtube,
+  Zap,
 } from "lucide-react";
 import PodcastCard from "../components/PodcastCard.jsx";
 import { useWorkspace } from "../context/WorkspaceContext.jsx";
@@ -137,21 +141,51 @@ export default function DashboardPage() {
               </>
             )}
           </section>
-          <section className="hero">
-            <div>
-              <span className="eyebrow">AI VIDEO WORKFLOW</span>
-              <h2>Turn long podcasts into short-form moments.</h2>
+          <section
+            className="hero workflow-hero"
+            aria-labelledby="workflow-hero-title"
+          >
+            <div className="workflow-hero-art" aria-hidden="true">
+              <img src="/clipfinder-headphones.png" alt="" />
+            </div>
+            <div className="workflow-hero-copy">
+              <h2 id="workflow-hero-title">
+                Turn long podcasts into{" "}
+                <span>short-form</span> moments.
+              </h2>
               <p>
-                Upload your video to start transcription and clip suggestions.
+                Extract the best moments, generate engaging clips, and grow
+                your content effortlessly.
               </p>
               <a className="hero-cta" href="#new-podcast-form">
-                <Upload size={17} aria-hidden="true" />
-                New podcast
+                <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
+                New Podcast
+                <ArrowRight size={17} aria-hidden="true" />
               </a>
             </div>
-            <div className="heroicon" aria-hidden="true">
-              <Clapperboard size={56} />
-            </div>
+            <ul className="workflow-hero-benefits" aria-label="Workflow benefits">
+              <li>
+                <span className="workflow-benefit-icon">
+                  <Sparkles size={17} aria-hidden="true" />
+                </span>
+                <span>Smart Story Detection</span>
+              </li>
+              <li>
+                <span className="workflow-benefit-icon">
+                  <Film size={17} aria-hidden="true" />
+                </span>
+                <span>AI-Powered Clips</span>
+              </li>
+              <li>
+                <span className="workflow-benefit-icon">
+                  <Zap size={17} aria-hidden="true" />
+                </span>
+                <span>Instant Results</span>
+              </li>
+            </ul>
+            <p className="workflow-hero-signoff" aria-hidden="true">
+              Create · Clip · Share
+            </p>
           </section>
           <section
             className="create upload-panel workspace-new-podcast"
