@@ -142,9 +142,6 @@ export default function DashboardPage() {
             className="hero workflow-hero"
             aria-labelledby="workflow-hero-title"
           >
-            <div className="workflow-hero-art" aria-hidden="true">
-              <img src="/clipfinder-headphones.png" alt="" />
-            </div>
             <div className="workflow-hero-copy">
               <h2 id="workflow-hero-title">
                 Turn long podcasts into{" "}
