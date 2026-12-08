@@ -18,6 +18,7 @@ import {
   Search,
   Settings,
   SlidersHorizontal,
+  Trash2,
   Upload,
   X,
   Youtube,
@@ -694,6 +695,26 @@ export default function DashboardPage() {
               Filters
             </button>
           </div>
+          {canDeletePodcasts && selectedPodcastIds.length > 0 && (
+            <div
+              className="selection-actions recent-selection-actions"
+              role="group"
+              aria-label="Selected podcasts"
+            >
+              <span className="muted" aria-live="polite">
+                {selectedPodcastIds.length} selected
+              </span>
+              <button
+                type="button"
+                className="danger"
+                onClick={deleteSelectedPodcasts}
+                disabled={busy}
+              >
+                <Trash2 size={15} aria-hidden="true" />
+                {busy ? "Deleting…" : "Delete selected"}
+              </button>
+            </div>
+          )}
           {recentFiltersOpen && (
             <div
               className="recent-podcast-filter-panel"
@@ -738,22 +759,6 @@ export default function DashboardPage() {
                   />
                   Select all filtered
                 </label>
-              )}
-              {selectedPodcastIds.length > 0 && (
-                <div className="selection-actions" role="group" aria-label="Selected podcasts">
-                  <span className="muted">
-                    {selectedPodcastIds.length} selected
-                  </span>
-                  {canDeletePodcasts && (
-                    <button
-                      className="secondary"
-                      onClick={deleteSelectedPodcasts}
-                      disabled={busy}
-                    >
-                      {busy ? "Deleting…" : "Delete selected"}
-                    </button>
-                  )}
-                </div>
               )}
               <button
                 type="button"
