@@ -1,16 +1,28 @@
 import { useState } from "react";
-import { Clapperboard, FileVideo2, Search, Upload, X } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  Check,
+  Clapperboard,
+  Search,
+  Settings,
+  Upload,
+  X,
+  Youtube,
+} from "lucide-react";
 import PodcastCard from "../components/PodcastCard.jsx";
 import { useWorkspace } from "../context/WorkspaceContext.jsx";
 
 function formatFileSize(bytes) {
   if (bytes < 1024 ** 2) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GiB`;
   return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
 }
 
 // Dashboard UI receives data and handlers from App; it does not make API requests.
 export default function DashboardPage() {
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+  const [sourceMode, setSourceMode] = useState("upload");
   const { data, actions } = useWorkspace();
   const {
     metrics,
@@ -70,6 +82,13 @@ export default function DashboardPage() {
 
   function updateFiles(fileList) {
     setFiles(Array.from(fileList || []));
+  }
+
+  function selectSource(mode) {
+    if (busy) return;
+    setSourceMode(mode);
+    if (mode === "upload") setYoutubeUrl("");
+    if (mode === "youtube") setFiles([]);
   }
 
   return (
@@ -135,61 +154,200 @@ export default function DashboardPage() {
             </div>
           </section>
           <section
-            className="create upload-panel"
+            className="create upload-panel workspace-new-podcast"
             id="new-podcast-form"
             aria-labelledby="new-podcast-heading"
           >
-            <div className="upload-panel-heading">
-              <div>
-                <h3 id="new-podcast-heading">New podcast</h3>
-                {uploadLimits && (
-                  <p className="muted upload-limit-note">
-                    Up to {uploadLimits.maxFiles} files,{" "}
-                    {Math.ceil(
-                      (uploadLimits.maxResumableFileBytes ||
-                        uploadLimits.maxFileBytes) /
-                        1024 ** 3,
-                    )}{" "}
-                    GiB each.
-                  </p>
-                )}
+            <div className="upload-panel-heading new-podcast-header">
+              <div className="new-podcast-heading-copy">
+                <div className="new-podcast-title-row">
+                  <span className="new-podcast-heading-icon" aria-hidden="true">
+                    <Activity size={25} />
+                  </span>
+                  <div>
+                    <h3 id="new-podcast-heading">New Podcast</h3>
+                    <p>Upload your podcast or paste a link to get started.</p>
+                  </div>
+                </div>
               </div>
             </div>
-            <div className="upload-controls">
-              <section
-                className="upload-group"
-                aria-labelledby="project-details-heading"
+            <div className="upload-controls new-podcast-controls">
+              <div className="new-podcast-project-fields">
+                <label className="new-podcast-field">
+                  <span>Podcast name <b aria-hidden="true">*</b></span>
+                  <input
+                    aria-label="Podcast name"
+                    aria-required="true"
+                    value={title ?? ""}
+                    onChange={(event) => setTitle(event.target.value)}
+                    placeholder="e.g. Episode 12 — Creator Stories"
+                  />
+                </label>
+                <label className="new-podcast-field">
+                  <span>Tags (optional)</span>
+                  <input
+                    aria-label="Tags (optional, comma separated)"
+                    maxLength="819"
+                    value={projectTags}
+                    onChange={(event) => setProjectTags(event.target.value)}
+                    placeholder="e.g. launch, Hindi"
+                  />
+                </label>
+              </div>
+              <div
+                className="new-podcast-source-options"
+                role="group"
+                aria-label="Choose a source"
               >
-                <h4 id="project-details-heading">Project details</h4>
-                <div className="upload-group-fields">
-                  <label>
-                    <input
-                      aria-label="Podcast name"
-                      value={title ?? ""}
-                      onChange={(event) => setTitle(event.target.value)}
-                      placeholder="e.g. Episode 12 — Creator Stories"
-                    />
-                  </label>
-                  <label>
-                    <input
-                      aria-label="Tags (optional, comma separated)"
-                      maxLength="819"
-                      value={projectTags}
-                      onChange={(event) => setProjectTags(event.target.value)}
-                      placeholder="Tags (optional) — e.g. launch, Hindi"
-                    />
-                  </label>
-                </div>
-              </section>
-              <section
-                className="upload-group"
-                aria-labelledby="video-source-heading"
+                <button
+                  type="button"
+                  className={`new-podcast-source-card${
+                    sourceMode === "upload" ? " is-active" : ""
+                  }`}
+                  aria-pressed={sourceMode === "upload"}
+                  onClick={() => selectSource("upload")}
+                  disabled={busy}
+                >
+                  <span className="new-podcast-source-icon upload">
+                    <Upload size={24} aria-hidden="true" />
+                  </span>
+                  <span className="new-podcast-source-copy">
+                    <strong>Upload File</strong>
+                    <small>Drag &amp; drop or click to upload</small>
+                  </span>
+                  {sourceMode === "upload" && (
+                    <span
+                      className="new-podcast-source-selected"
+                      aria-hidden="true"
+                    >
+                      <Check size={14} />
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className={`new-podcast-source-card${
+                    sourceMode === "youtube" ? " is-active" : ""
+                  }`}
+                  aria-pressed={sourceMode === "youtube"}
+                  onClick={() => selectSource("youtube")}
+                  disabled={busy}
+                >
+                  <span className="new-podcast-source-icon youtube">
+                    <Youtube size={24} aria-hidden="true" />
+                  </span>
+                  <span className="new-podcast-source-copy">
+                    <strong>YouTube Link</strong>
+                    <small>Paste YouTube URL</small>
+                  </span>
+                  {sourceMode === "youtube" && (
+                    <span
+                      className="new-podcast-source-selected"
+                      aria-hidden="true"
+                    >
+                      <Check size={14} />
+                    </span>
+                  )}
+                </button>
+              </div>
+              <div
+                className="new-podcast-source-panel"
+                role="region"
+                aria-label={
+                  sourceMode === "youtube" ? "YouTube link" : "Upload file"
+                }
               >
-                <h4 id="video-source-heading">Video source</h4>
-                <div className="upload-group-fields">
-                  {!youtubeUrl.trim() && (
+                {sourceMode === "youtube" ? (
+                  <div className="new-podcast-youtube-panel">
+                    <Youtube size={28} aria-hidden="true" />
+                    <label>
+                      <span>Paste YouTube URL</span>
+                      <input
+                        type="url"
+                        aria-label="YouTube link"
+                        value={youtubeUrl ?? ""}
+                        onChange={(event) => setYoutubeUrl(event.target.value)}
+                        placeholder="https://youtube.com/watch?v=..."
+                      />
+                    </label>
+                  </div>
+                ) : (
+                  <>
+                    <label className="upload-dropzone-field">
+                      <div
+                        className={`upload-dropzone new-podcast-dropzone${isDraggingFiles ? " is-dragging" : ""}`}
+                        onDragEnter={(event) => {
+                          event.preventDefault();
+                          setIsDraggingFiles(true);
+                        }}
+                        onDragOver={(event) => event.preventDefault()}
+                        onDragLeave={(event) => {
+                          if (
+                            !event.currentTarget.contains(event.relatedTarget)
+                          )
+                            setIsDraggingFiles(false);
+                        }}
+                        onDrop={(event) => {
+                          event.preventDefault();
+                          setIsDraggingFiles(false);
+                          updateFiles(event.dataTransfer.files);
+                        }}
+                      >
+                        <Upload size={28} aria-hidden="true" />
+                        <span>
+                          Drag and drop your file here, or click to{" "}
+                          <strong>browse</strong>
+                        </span>
+                        <input
+                          type="file"
+                          multiple
+                          accept="video/*,audio/*"
+                          aria-label="Select audio or video files"
+                          onChange={(event) => updateFiles(event.target.files)}
+                        />
+                      </div>
+                      {files.length > 0 && (
+                        <ul
+                          className="selected-upload-files"
+                          aria-live="polite"
+                        >
+                          {files.map((file, index) => (
+                            <li key={`${file.name}-${file.size}-${index}`}>
+                              <span>{file.name}</span>
+                              <small>{formatFileSize(file.size)}</small>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </label>
+                    <p className="new-podcast-file-note">
+                      {uploadLimits ? (
+                        <>
+                          Supports MP4, MP3, WAV, etc. · Up to{" "}
+                          {uploadLimits.maxFiles} files,{" "}
+                          {formatFileSize(
+                            uploadLimits.maxResumableFileBytes ||
+                              uploadLimits.maxFileBytes,
+                          )}{" "}
+                          each.
+                        </>
+                      ) : (
+                        "Supports MP4, MP3, WAV, etc."
+                      )}
+                    </p>
+                  </>
+                )}
+              </div>
+              <details className="upload-advanced new-podcast-advanced">
+                <summary>
+                  <Settings size={19} aria-hidden="true" />
+                  <span>Advanced Options</span>
+                </summary>
+                <div className="upload-group-fields new-podcast-advanced-fields">
+                  {sourceMode === "upload" && (
                     <>
                       <label>
+                        <span>Source type</span>
                         <select
                           aria-label="Source type"
                           value={sourceKind}
@@ -203,79 +361,18 @@ export default function DashboardPage() {
                         </select>
                       </label>
                       <label>
+                        <span>Speaker key (optional for master mix)</span>
                         <input
                           aria-label="Speaker key (optional for master mix)"
                           value={speakerKey ?? ""}
                           onChange={(event) =>
                             setSpeakerKey(event.target.value)
                           }
-                          placeholder="Speaker key (optional) — e.g. host_a"
+                          placeholder="e.g. host_a"
                         />
-                      </label>
-                      <label className="upload-dropzone-field">
-                        <div
-                          className={`upload-dropzone${isDraggingFiles ? " is-dragging" : ""}`}
-                          onDragEnter={(event) => {
-                            event.preventDefault();
-                            setIsDraggingFiles(true);
-                          }}
-                          onDragOver={(event) => event.preventDefault()}
-                          onDragLeave={(event) => {
-                            if (
-                              !event.currentTarget.contains(event.relatedTarget)
-                            )
-                              setIsDraggingFiles(false);
-                          }}
-                          onDrop={(event) => {
-                            event.preventDefault();
-                            setIsDraggingFiles(false);
-                            updateFiles(event.dataTransfer.files);
-                          }}
-                        >
-                          <FileVideo2 size={28} aria-hidden="true" />
-                          <span>
-                            Drop audio/video here or <strong>browse</strong>
-                          </span>
-                          <input
-                            type="file"
-                            multiple
-                            accept="video/*,audio/*"
-                            aria-label="Select audio or video files"
-                            onChange={(event) =>
-                              updateFiles(event.target.files)
-                            }
-                          />
-                        </div>
-                        {files.length > 0 && (
-                          <ul
-                            className="selected-upload-files"
-                            aria-live="polite"
-                          >
-                            {files.map((file, index) => (
-                              <li key={`${file.name}-${file.size}-${index}`}>
-                                <span>{file.name}</span>
-                                <small>{formatFileSize(file.size)}</small>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
                       </label>
                     </>
                   )}
-                  <label className="upload-url-field">
-                    <input
-                      type="url"
-                      aria-label="YouTube link (optional)"
-                      value={youtubeUrl ?? ""}
-                      onChange={(event) => setYoutubeUrl(event.target.value)}
-                      placeholder="YouTube link (optional) — https://youtube.com/watch?v=..."
-                    />
-                  </label>
-                </div>
-              </section>
-              <details className="upload-advanced">
-                <summary>Advanced options</summary>
-                <div className="upload-group-fields">
                   <label>
                     <span>
                       Project folder <small>(client, show, campaign)</small>
@@ -303,7 +400,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
               </details>
-              <div className="upload-submit-row">
+              <div className="upload-submit-row new-podcast-submit-row">
                 <button
                   className="upload-submit"
                   onClick={create}
@@ -314,7 +411,7 @@ export default function DashboardPage() {
                     (files.length && youtubeUrl.trim())
                   }
                 >
-                  <Upload size={18} />
+                  <ArrowRight size={18} aria-hidden="true" />
                   {busy
                     ? uploadProgress
                       ? "Uploading…"
