@@ -8,11 +8,7 @@ const YOUTUBE_HOSTS = new Set([
 ]);
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
-export function getYouTubePreviewUrl(sourceUrl, start, end) {
-  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) {
-    return null;
-  }
-
+function getYouTubeVideoId(sourceUrl) {
   let url;
   try {
     url = new URL(sourceUrl);
@@ -37,6 +33,21 @@ export function getYouTubePreviewUrl(sourceUrl, start, end) {
       ? url.searchParams.get("v")
       : url.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)\/?$/)?.[1];
   if (!videoId || !YOUTUBE_ID.test(videoId)) return null;
+  return videoId;
+}
+
+export function getYouTubeThumbnailUrl(sourceUrl) {
+  const videoId = getYouTubeVideoId(sourceUrl);
+  return videoId ? `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg` : null;
+}
+
+export function getYouTubePreviewUrl(sourceUrl, start, end) {
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) {
+    return null;
+  }
+
+  const videoId = getYouTubeVideoId(sourceUrl);
+  if (!videoId) return null;
 
   const embedUrl = new URL(`https://www.youtube-nocookie.com/embed/${videoId}`);
   embedUrl.searchParams.set("start", String(Math.floor(start)));

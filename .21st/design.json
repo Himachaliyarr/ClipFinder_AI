@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "project": {
+    "name": "clipfinder-ai",
+    "productType": "AI-assisted podcast and video clipping workspace",
+    "stack": ["React", "Vite"]
+  },
+  "sources": {
+    "tokens": [
+      "client/src/style.css",
+      "client/src/light-theme.css",
+      "client/src/visual-refresh.css"
+    ],
+    "components": [
+      "client/src/components/PodcastCard.jsx",
+      "client/src/components/TranscriptPanel.jsx"
+    ],
+    "assets": ["client/public/clipfinder-workflow.svg"],
+    "instructions": [".21st/DESIGN.md"]
+  },
+  "design": {
+    "colorMode": "dark by default with a light mode toggle",
+    "colors": {
+      "background": "#101113",
+      "surface": "#181a1d",
+      "raisedSurface": "#1e2023",
+      "accent": "#c79b41",
+      "text": "#f3f1ec",
+      "mutedText": "#9a9da4"
+    },
+    "typography": {
+      "body": "DM Sans",
+      "headings": "Manrope"
+    },
+    "spacing": {
+      "compact": "8px",
+      "default": "16px",
+      "section": "24px"
+    },
+    "radius": {
+      "cards": "16px",
+      "feature": "22px"
+    },
+    "shadows": {
+      "surface": "soft, low-contrast elevation"
+    },
+    "motion": {
+      "style": "subtle transitions",
+      "reducedMotion": "respected"
+    },
+    "density": "comfortable creator workspace"
+  },
+  "components": {
+    "installed": ["lucide-react"],
+    "preferredPrimitives": ["React components", "Lucide icons"],
+    "patterns": [
+      "transcript-first editing",
+      "reviewable short-form clips",
+      "waveform and filmstrip artwork"
+    ]
+  },
+  "constraints": {
+    "must": [
+      "preserve upload, transcription, review, and export workflows",
+      "maintain dark and light themes",
+      "keep mobile layouts within the viewport",
+      "respect reduced-motion preferences",
+      "use original local artwork"
+    ],
+    "avoid": [
+      "invented analytics",
+      "external stock imagery",
+      "heavy glass effects"
+    ]
+  },
+  "decisions": [
+    "Keep the existing dark audio-workspace identity and warm accent; add original waveform and clip-frame artwork."
+  ],
+  "evidence": [
+    {
+      "source": "UI/UX Pro Max",
+      "finding": "Dark audio-focused interfaces with warm accents fit this creator workspace."
+    },
+    {
+      "source": "21st.dev Kokonut UI Clip Trimmer",
+      "url": "https://21st.dev/@kokonutd/components/kokonut-clip-trimmer",
+      "finding": "A clear preview frame and selected filmstrip range make clip trimming legible."
+    },
+    {
+      "source": "21st.dev Transcript",
+      "url": "https://21st.dev/@aadixc0de/components/transcript",
+      "finding": "Timestamp and speaker columns keep transcript scanning structured."
+    }
+  ],
+  "generatedAt": "2026-12-08T05:33:32.169Z"
+}

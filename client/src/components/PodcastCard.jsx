@@ -1,8 +1,106 @@
+import { useEffect, useRef, useState } from "react";
 import { Film } from "lucide-react";
+import api from "../services/apiClient.js";
 import PodcastJobProgress, {
   canRestartPodcastJob,
   isPodcastJobActive,
 } from "./PodcastJobProgress.jsx";
+import { getYouTubeThumbnailUrl } from "../utils/youtubePreview.js";
+
+function PodcastThumbnail({ podcast }) {
+  const containerRef = useRef(null);
+  const videoFiles = (podcast.sourceFiles || []).filter(
+    (file) => file.kind === "video",
+  );
+  const youtubeThumbnailUrl = getYouTubeThumbnailUrl(podcast.sourceUrl);
+  const hasUploadedVideo = videoFiles.length > 0 && !youtubeThumbnailUrl;
+  const localThumbnailKey = `${podcast._id}:${podcast.updatedAt || ""}:${videoFiles
+    .map((file) => `${file.originalName || ""}:${file.size || 0}`)
+    .join("|")}`;
+  const [requestedThumbnailKey, setRequestedThumbnailKey] = useState(null);
+  const [uploadedThumbnail, setUploadedThumbnail] = useState(null);
+  const [failedThumbnailUrl, setFailedThumbnailUrl] = useState(null);
+
+  useEffect(() => {
+    if (!hasUploadedVideo || requestedThumbnailKey === localThumbnailKey) return;
+    const element = containerRef.current;
+    if (!element || typeof IntersectionObserver === "undefined") {
+      setRequestedThumbnailKey(localThumbnailKey);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setRequestedThumbnailKey(localThumbnailKey);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "160px" },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [hasUploadedVideo, localThumbnailKey, requestedThumbnailKey]);
+
+  useEffect(() => {
+    if (!hasUploadedVideo || requestedThumbnailKey !== localThumbnailKey) return;
+    const controller = new AbortController();
+    let active = true;
+    let objectUrl;
+
+    api
+      .get(`/podcasts/${podcast._id}/thumbnail`, {
+        responseType: "blob",
+        signal: controller.signal,
+      })
+      .then(({ data }) => {
+        objectUrl = URL.createObjectURL(data);
+        if (active) setUploadedThumbnail({ key: localThumbnailKey, url: objectUrl });
+        else URL.revokeObjectURL(objectUrl);
+      })
+      .catch(() => {
+        if (active) setUploadedThumbnail({ key: localThumbnailKey, url: null });
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [
+    hasUploadedVideo,
+    localThumbnailKey,
+    podcast._id,
+    requestedThumbnailKey,
+  ]);
+
+  const thumbnailUrl =
+    youtubeThumbnailUrl ||
+    (uploadedThumbnail?.key === localThumbnailKey
+      ? uploadedThumbnail.url
+      : null);
+  const showThumbnail = thumbnailUrl && failedThumbnailUrl !== thumbnailUrl;
+
+  return (
+    <div
+      ref={containerRef}
+      className="podcard-thumbnail"
+      aria-hidden="true"
+    >
+      <Film size={24} />
+      {showThumbnail && (
+        <img
+          key={thumbnailUrl}
+          src={thumbnailUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailedThumbnailUrl(thumbnailUrl)}
+        />
+      )}
+    </div>
+  );
+}
 
 // A card owns only the rendering and selection behavior for one podcast.
 export default function PodcastCard({
@@ -18,9 +116,7 @@ export default function PodcastCard({
 }) {
   return (
     <article className="podcard" onClick={() => onOpen(podcast)}>
-      <div className="podicon" aria-hidden="true">
-        <Film />
-      </div>
+      <PodcastThumbnail podcast={podcast} />
       {canDelete && (
         <label onClick={(event) => event.stopPropagation()}>
           <input

@@ -210,6 +210,12 @@
   color: #9a722a;
 }
 
+.app[data-theme="light"] .podcard-thumbnail {
+  border-color: #e7dfcd;
+  background: linear-gradient(135deg, #f3ead7, #e9e3d8);
+  color: #9a722a;
+}
+
 .app[data-theme="light"] .podcard-title {
   color: var(--light-text);
 }

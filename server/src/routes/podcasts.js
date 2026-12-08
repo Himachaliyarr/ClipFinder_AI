@@ -16,6 +16,7 @@ import { getClipBounds, normalizeSentenceEdits } from '../services/clipSentenceE
 import { normalizeClipScore } from '../services/clipSelector.js';
 import { normalizeFolder, normalizeTags } from '../services/projectMetadata.js';
 import { createPortableSourceReference } from '../services/projectExport.js';
+import { getVideoThumbnailPath } from '../services/videoThumbnail.js';
 import { getExpectedChunkLength } from '../services/resumableUpload.js';
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES, MAX_RESUMABLE_UPLOAD_BYTES, UPLOAD_CHUNK_BYTES } from '../config/limits.js';
 import { config } from '../config/settings.js';
@@ -907,6 +908,33 @@ r.post('/:id/source-preview', auth, wrap(async (req, res) => {
     { expiresIn: '5m' }
   );
   res.json({ url: `/api/podcasts/${podcast.id}/source?previewToken=${encodeURIComponent(previewToken)}` });
+}));
+r.get('/:id/thumbnail', auth, wrap(async (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({ error: 'Invalid podcast id' });
+  const podcast = await Podcast.findById(req.params.id).select('sourceFiles');
+  if (!podcast) return res.status(404).json({ error: 'Podcast not found' });
+  const source = podcast.sourceFiles.find(file => file.kind === 'video' && file.path);
+  if (!source) return res.status(404).json({ error: 'No uploaded video source is available' });
+
+  const resolved = path.resolve(source.path);
+  const rootPrefix = root.endsWith(path.sep) ? root : `${root}${path.sep}`;
+  if (!resolved.startsWith(rootPrefix)) return res.status(403).json({ error: 'Invalid media source path' });
+  let sourceStat;
+  try {
+    sourceStat = await fs.promises.stat(resolved);
+  } catch (error) {
+    if (error.code === 'ENOENT') return res.status(404).json({ error: 'Video source file not found' });
+    throw error;
+  }
+  if (!sourceStat.isFile() || sourceStat.size === 0) {
+    return res.status(404).json({ error: 'Video source file is empty or unavailable' });
+  }
+
+  const thumbnailPath = await getVideoThumbnailPath(resolved);
+  res.set('Cache-Control', 'private, no-store');
+  res.type('image/jpeg').sendFile(thumbnailPath, error => {
+    if (error && !res.headersSent) res.status(404).json({ error: 'Video thumbnail not found' });
+  });
 }));
 r.get('/:id/source', wrap(async (req, res) => {
   if (!validId(req.params.id)) return res.status(400).json({ error: 'Invalid podcast id' });
