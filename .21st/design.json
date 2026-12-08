@@ -78,7 +78,7 @@
   },
   "decisions": [
     "Keep the existing dark audio-workspace identity and warm accent; add original waveform and clip-frame artwork.",
-    "Match the approved dashboard hero reference with the exact headphone image crop from the user's screenshot, preserving its original headphone artwork and background in a reserved left column, with one New Podcast action and responsive stacking."
+    "Keep the dashboard workflow hero photo-free; let the copy and single New Podcast action lead in a responsive layout with theme-appropriate colors."
   ],
   "evidence": [
     {
