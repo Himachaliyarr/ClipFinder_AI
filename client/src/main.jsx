@@ -7,6 +7,7 @@ import "./page-ui.css";
 import "./spatial-ui.css";
 import "./light-theme.css";
 import "./responsive.css";
+import "./workflow-hero.css";
 
 if (
   window.matchMedia("(pointer:fine)").matches &&
