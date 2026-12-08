@@ -1,12 +1,23 @@
 import { useState } from "react";
 import {
   Activity,
+  ArrowDownWideNarrow,
   ArrowRight,
+  BarChart3,
+  CalendarDays,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clapperboard,
+  Folder,
+  Grid2X2,
+  List,
+  MoreVertical,
+  Pencil,
   Plus,
   Search,
   Settings,
+  SlidersHorizontal,
   Upload,
   X,
   Youtube,
@@ -20,14 +31,28 @@ function formatFileSize(bytes) {
   return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
 }
 
+function formatDateInput(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 // Dashboard UI receives data and handlers from App; it does not make API requests.
 export default function DashboardPage() {
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [sourceMode, setSourceMode] = useState("upload");
+  const [recentView, setRecentView] = useState("grid");
+  const [recentSort, setRecentSort] = useState("newest");
+  const [recentPageSize, setRecentPageSize] = useState(8);
+  const [recentPage, setRecentPage] = useState(1);
+  const [recentFiltersOpen, setRecentFiltersOpen] = useState(false);
+  const [recentDateRange, setRecentDateRange] = useState("all");
   const { data, actions } = useWorkspace();
   const {
     metrics,
     metricsLoading,
+    theme,
     title,
     youtubeUrl,
     sourceKind,
@@ -80,6 +105,54 @@ export default function DashboardPage() {
     stopPodcastJob,
     restartPodcastJob,
   } = actions;
+  const sortedPodcasts = [...filteredPodcasts].sort((first, second) => {
+    if (recentSort === "title") {
+      return String(first.title || "").localeCompare(String(second.title || ""));
+    }
+
+    const firstDate = new Date(first.createdAt).getTime() || 0;
+    const secondDate = new Date(second.createdAt).getTime() || 0;
+    return recentSort === "oldest"
+      ? firstDate - secondDate
+      : secondDate - firstDate;
+  });
+  const pageCount = Math.max(
+    1,
+    Math.ceil(sortedPodcasts.length / recentPageSize),
+  );
+  const activeRecentPage = Math.min(recentPage, pageCount);
+  const firstVisiblePodcast = (activeRecentPage - 1) * recentPageSize;
+  const visiblePodcasts = sortedPodcasts.slice(
+    firstVisiblePodcast,
+    firstVisiblePodcast + recentPageSize,
+  );
+  const pageNumbers = Array.from({ length: Math.min(pageCount, 5) }, (_, index) => {
+    const firstPage = Math.max(
+      1,
+      Math.min(activeRecentPage - 2, pageCount - 4),
+    );
+    return firstPage + index;
+  });
+
+  function changeRecentDateRange(value) {
+    setRecentDateRange(value);
+    setRecentPage(1);
+    if (value === "all") {
+      setPodcastDateFrom("");
+      setPodcastDateTo("");
+      return;
+    }
+    if (value === "custom") {
+      setRecentFiltersOpen(true);
+      return;
+    }
+
+    const startDate = new Date();
+    startDate.setHours(0, 0, 0, 0);
+    startDate.setDate(startDate.getDate() - Number(value) + 1);
+    setPodcastDateFrom(formatDateInput(startDate));
+    setPodcastDateTo("");
+  }
 
   function updateFiles(fileList) {
     setFiles(Array.from(fileList || []));
@@ -493,57 +566,80 @@ export default function DashboardPage() {
               <h3 id="recent-podcasts-heading">Recent podcasts</h3>
               <p className="muted">
                 {podcastsLoaded
-                  ? `${podcasts.length} total · ${filteredPodcasts.length} shown`
+                  ? `${filteredPodcasts.length} podcasts`
                   : "Loading podcasts..."}
               </p>
             </div>
           </div>
-          <div
-            className="podcast-filters"
-            role="search"
-            aria-label="Filter podcasts"
-          >
-            <label className="podcast-search">
+          <div className="recent-podcast-toolbar" role="search">
+            <div className="recent-view-toggle" role="group" aria-label="Podcast view">
+              <button
+                type="button"
+                className={`secondary recent-view-button${recentView === "grid" ? " is-active" : ""}`}
+                aria-pressed={recentView === "grid"}
+                onClick={() => setRecentView("grid")}
+              >
+                <Grid2X2 size={15} aria-hidden="true" />
+                Grid
+              </button>
+              <button
+                type="button"
+                className={`secondary recent-view-button${recentView === "list" ? " is-active" : ""}`}
+                aria-pressed={recentView === "list"}
+                onClick={() => setRecentView("list")}
+              >
+                <List size={15} aria-hidden="true" />
+                List
+              </button>
+            </div>
+            <label className="podcast-search recent-search">
               <Search size={17} aria-hidden="true" />
               <input
                 type="search"
                 value={podcastSearch}
-                onChange={(event) => setPodcastSearch(event.target.value)}
-                placeholder="Search titles or tags"
+                onChange={(event) => {
+                  setPodcastSearch(event.target.value);
+                  setRecentPage(1);
+                }}
+                placeholder="Search podcasts..."
                 aria-label="Search podcast titles and tags"
               />
               {podcastSearch && (
                 <button
                   type="button"
                   className="clear-search"
-                  onClick={() => setPodcastSearch("")}
+                  onClick={() => {
+                    setPodcastSearch("");
+                    setRecentPage(1);
+                  }}
                   aria-label="Clear podcast search"
                 >
                   <X size={16} />
                 </button>
               )}
             </label>
-            <label className="status-filter">
-              <span>Folder</span>
+            <label className="recent-select-control">
+              <CalendarDays size={15} aria-hidden="true" />
               <select
-                value={folderFilter}
-                onChange={(event) => setFolderFilter(event.target.value)}
-                aria-label="Filter podcasts by folder"
+                value={recentDateRange}
+                onChange={(event) => changeRecentDateRange(event.target.value)}
+                aria-label="Filter podcasts by date"
               >
-                <option value="all">All folders</option>
-                <option value="">Unfiled</option>
-                {folderOptions.map((folder) => (
-                  <option value={folder} key={folder}>
-                    {folder}
-                  </option>
-                ))}
+                <option value="all">All dates</option>
+                <option value="7">Last 7 days</option>
+                <option value="30">Last 30 days</option>
+                <option value="90">Last 90 days</option>
+                <option value="custom">Custom range</option>
               </select>
             </label>
-            <label className="status-filter">
-              <span>Status</span>
+            <label className="recent-select-control">
+              <Check size={15} aria-hidden="true" />
               <select
                 value={podcastStatusFilter}
-                onChange={(event) => setPodcastStatusFilter(event.target.value)}
+                onChange={(event) => {
+                  setPodcastStatusFilter(event.target.value);
+                  setRecentPage(1);
+                }}
                 aria-label="Filter podcasts by status"
               >
                 <option value="all">All statuses</option>
@@ -556,58 +652,129 @@ export default function DashboardPage() {
                 <option value="cancelled">Cancelled</option>
               </select>
             </label>
-            <label className="status-filter">
-              <span>From date</span>
-              <input
-                type="date"
-                value={podcastDateFrom}
-                max={podcastDateTo || undefined}
-                onChange={(event) => setPodcastDateFrom(event.target.value)}
-                aria-label="Filter podcasts created from date"
-              />
-            </label>
-            <label className="status-filter">
-              <span>To date</span>
-              <input
-                type="date"
-                value={podcastDateTo}
-                min={podcastDateFrom || undefined}
-                onChange={(event) => setPodcastDateTo(event.target.value)}
-                aria-label="Filter podcasts created until date"
-              />
-            </label>
-            {canDeletePodcasts && podcasts.length > 0 && (
-              <label className="select-all-podcasts">
-                <input
-                  type="checkbox"
-                  checked={allPodcastsSelected}
-                  onChange={toggleSelectAllPodcasts}
-                  disabled={!filteredPodcasts.length || busy}
-                />
-                Select shown
-              </label>
-            )}
-            {selectedPodcastIds.length > 0 && (
-              <div
-                className="selection-actions"
-                role="group"
-                aria-label="Selected podcasts"
+            <label className="recent-select-control">
+              <Folder size={15} aria-hidden="true" />
+              <select
+                value={folderFilter}
+                onChange={(event) => {
+                  setFolderFilter(event.target.value);
+                  setRecentPage(1);
+                }}
+                aria-label="Filter podcasts by folder"
               >
-                <span className="muted">
-                  {selectedPodcastIds.length} selected
-                </span>
-                {canDeletePodcasts && (
-                  <button
-                    className="secondary"
-                    onClick={deleteSelectedPodcasts}
-                    disabled={busy}
-                  >
-                    {busy ? "Deleting…" : "Delete selected"}
-                  </button>
-                )}
-              </div>
-            )}
+                <option value="all">All folders</option>
+                <option value="">Unfiled</option>
+                {folderOptions.map((folder) => (
+                  <option value={folder} key={folder}>
+                    {folder}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="recent-select-control recent-sort-control">
+              <ArrowDownWideNarrow size={15} aria-hidden="true" />
+              <select
+                value={recentSort}
+                onChange={(event) => {
+                  setRecentSort(event.target.value);
+                  setRecentPage(1);
+                }}
+                aria-label="Sort podcasts"
+              >
+                <option value="newest">Sort: Newest</option>
+                <option value="oldest">Sort: Oldest</option>
+                <option value="title">Sort: Title</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              className="secondary recent-filter-toggle"
+              aria-expanded={recentFiltersOpen}
+              aria-controls="recent-podcast-extra-filters"
+              onClick={() => setRecentFiltersOpen((open) => !open)}
+            >
+              <SlidersHorizontal size={15} aria-hidden="true" />
+              Filters
+            </button>
           </div>
+          {recentFiltersOpen && (
+            <div
+              className="recent-podcast-filter-panel"
+              id="recent-podcast-extra-filters"
+              aria-label="Additional podcast filters"
+            >
+              <label className="recent-filter-field">
+                <span>From date</span>
+                <input
+                  type="date"
+                  value={podcastDateFrom}
+                  max={podcastDateTo || undefined}
+                  onChange={(event) => {
+                    setRecentDateRange("custom");
+                    setPodcastDateFrom(event.target.value);
+                    setRecentPage(1);
+                  }}
+                  aria-label="Filter podcasts created from date"
+                />
+              </label>
+              <label className="recent-filter-field">
+                <span>To date</span>
+                <input
+                  type="date"
+                  value={podcastDateTo}
+                  min={podcastDateFrom || undefined}
+                  onChange={(event) => {
+                    setRecentDateRange("custom");
+                    setPodcastDateTo(event.target.value);
+                    setRecentPage(1);
+                  }}
+                  aria-label="Filter podcasts created until date"
+                />
+              </label>
+              {canDeletePodcasts && podcasts.length > 0 && (
+                <label className="select-all-podcasts">
+                  <input
+                    type="checkbox"
+                    checked={allPodcastsSelected}
+                    onChange={toggleSelectAllPodcasts}
+                    disabled={!filteredPodcasts.length || busy}
+                  />
+                  Select all filtered
+                </label>
+              )}
+              {selectedPodcastIds.length > 0 && (
+                <div className="selection-actions" role="group" aria-label="Selected podcasts">
+                  <span className="muted">
+                    {selectedPodcastIds.length} selected
+                  </span>
+                  {canDeletePodcasts && (
+                    <button
+                      className="secondary"
+                      onClick={deleteSelectedPodcasts}
+                      disabled={busy}
+                    >
+                      {busy ? "Deleting…" : "Delete selected"}
+                    </button>
+                  )}
+                </div>
+              )}
+              <button
+                type="button"
+                className="secondary recent-clear-filters"
+                onClick={() => {
+                  setPodcastSearch("");
+                  setPodcastStatusFilter("all");
+                  setFolderFilter("all");
+                  setPodcastDateFrom("");
+                  setPodcastDateTo("");
+                  setRecentDateRange("all");
+                  setRecentPage(1);
+                }}
+              >
+                Clear filters
+              </button>
+            </div>
+          )}
           {!podcastsLoaded ? (
             <div
               className="cards podcast-skeletons"
@@ -657,28 +824,101 @@ export default function DashboardPage() {
                   setFolderFilter("all");
                   setPodcastDateFrom("");
                   setPodcastDateTo("");
+                  setRecentDateRange("all");
+                  setRecentPage(1);
                 }}
               >
                 Clear filters
               </button>
             </div>
           ) : (
-            <div className="cards" aria-live="polite">
-              {filteredPodcasts.map((podcast) => (
-                <PodcastCard
-                  key={podcast._id}
-                  podcast={podcast}
-                  canDelete={canDeletePodcasts}
-                  selected={selectedPodcastIds.includes(podcast._id)}
-                  busy={busy}
-                  onOpen={open}
-                  onUpdateMetadata={updatePodcastMetadata}
-                  onToggleSelection={togglePodcastSelection}
-                  onStop={stopPodcastJob}
-                  onRestart={restartPodcastJob}
-                />
-              ))}
-            </div>
+            <>
+              <div
+                className={`cards recent-podcast-cards${recentView === "list" ? " is-list" : ""}`}
+                aria-live="polite"
+              >
+                {visiblePodcasts.map((podcast) => (
+                  <PodcastCard
+                    key={podcast._id}
+                    podcast={podcast}
+                    theme={theme}
+                    viewMode={recentView}
+                    canDelete={canDeletePodcasts}
+                    selected={selectedPodcastIds.includes(podcast._id)}
+                    busy={busy}
+                    onOpen={open}
+                    onUpdateMetadata={updatePodcastMetadata}
+                    onToggleSelection={togglePodcastSelection}
+                    onStop={stopPodcastJob}
+                    onRestart={restartPodcastJob}
+                  />
+                ))}
+              </div>
+              <nav
+                className="recent-podcast-pagination"
+                aria-label="Recent podcast pages"
+              >
+                <p className="muted">
+                  Showing {firstVisiblePodcast + 1}–
+                  {Math.min(
+                    firstVisiblePodcast + recentPageSize,
+                    sortedPodcasts.length,
+                  )}{" "}
+                  of {sortedPodcasts.length} podcasts
+                </p>
+                <div className="recent-pagination-controls">
+                  <button
+                    type="button"
+                    className="secondary recent-page-button"
+                    aria-label="Previous page"
+                    onClick={() =>
+                      setRecentPage((page) => Math.max(1, page - 1))
+                    }
+                    disabled={activeRecentPage === 1}
+                  >
+                    <ChevronLeft size={16} aria-hidden="true" />
+                  </button>
+                  {pageNumbers.map((page) => (
+                    <button
+                      type="button"
+                      className={`secondary recent-page-button${activeRecentPage === page ? " is-active" : ""}`}
+                      key={page}
+                      aria-label={`Page ${page}`}
+                      aria-current={activeRecentPage === page ? "page" : undefined}
+                      onClick={() => setRecentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="secondary recent-page-button"
+                    aria-label="Next page"
+                    onClick={() =>
+                      setRecentPage((page) => Math.min(pageCount, page + 1))
+                    }
+                    disabled={activeRecentPage === pageCount}
+                  >
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                  <label className="recent-page-size">
+                    <span>Show</span>
+                    <select
+                      value={recentPageSize}
+                      onChange={(event) => {
+                        setRecentPageSize(Number(event.target.value));
+                        setRecentPage(1);
+                      }}
+                      aria-label="Podcasts per page"
+                    >
+                      <option value="8">8</option>
+                      <option value="16">16</option>
+                      <option value="24">24</option>
+                    </select>
+                  </label>
+                </div>
+              </nav>
+            </>
           )}
         </section>
       )}

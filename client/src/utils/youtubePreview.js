@@ -41,6 +41,17 @@ export function getYouTubeThumbnailUrl(sourceUrl) {
   return videoId ? `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg` : null;
 }
 
+export function getYouTubeSourcePreviewUrl(sourceUrl) {
+  const videoId = getYouTubeVideoId(sourceUrl);
+  if (!videoId) return null;
+
+  const embedUrl = new URL(`https://www.youtube-nocookie.com/embed/${videoId}`);
+  embedUrl.searchParams.set("autoplay", "1");
+  embedUrl.searchParams.set("playsinline", "1");
+  embedUrl.searchParams.set("rel", "0");
+  return embedUrl.toString();
+}
+
 export function getYouTubePreviewUrl(sourceUrl, start, end) {
   if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) {
     return null;

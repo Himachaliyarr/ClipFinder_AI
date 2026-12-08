@@ -1804,6 +1804,7 @@ export default function App() {
               data: {
                 metrics,
                 metricsLoading,
+                theme,
                 title,
                 youtubeUrl,
                 sourceKind,
