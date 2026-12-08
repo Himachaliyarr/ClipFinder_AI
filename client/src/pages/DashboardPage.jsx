@@ -4,15 +4,12 @@ import {
   ArrowRight,
   Check,
   Clapperboard,
-  Film,
   Plus,
   Search,
   Settings,
-  Sparkles,
   Upload,
   X,
   Youtube,
-  Zap,
 } from "lucide-react";
 import PodcastCard from "../components/PodcastCard.jsx";
 import { useWorkspace } from "../context/WorkspaceContext.jsx";
@@ -163,26 +160,6 @@ export default function DashboardPage() {
                 <ArrowRight size={17} aria-hidden="true" />
               </a>
             </div>
-            <ul className="workflow-hero-benefits" aria-label="Workflow benefits">
-              <li>
-                <span className="workflow-benefit-icon">
-                  <Sparkles size={17} aria-hidden="true" />
-                </span>
-                <span>Smart Story Detection</span>
-              </li>
-              <li>
-                <span className="workflow-benefit-icon">
-                  <Film size={17} aria-hidden="true" />
-                </span>
-                <span>AI-Powered Clips</span>
-              </li>
-              <li>
-                <span className="workflow-benefit-icon">
-                  <Zap size={17} aria-hidden="true" />
-                </span>
-                <span>Instant Results</span>
-              </li>
-            </ul>
             <p className="workflow-hero-signoff" aria-hidden="true">
               Create · Clip · Share
             </p>
