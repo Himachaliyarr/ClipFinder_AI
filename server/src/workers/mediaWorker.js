@@ -9,7 +9,7 @@ import { selectClips } from '../services/clipSelector.js';
 import { selectStories } from '../services/storySelector.js';
 import { renderClip } from '../services/renderClip.js';
 import { createOpusClipProject, getOpusClipProjectClips } from '../services/opusClip.js';
-import { getYouTubeAudioUrl } from '../services/youtube.js';
+import { getYouTubeAudioInfo } from '../services/youtube.js';
 import { spawn } from 'node:child_process';
 import { config } from '../config/settings.js';
 
@@ -125,12 +125,12 @@ async function processMediaJob(job, signal) {
     if (!podcast) throw new Error('Podcast not found');
     await Podcast.findByIdAndUpdate(podcast._id, { $unset: { error: 1 } });
     await updatePodcastProgress(podcast, job, 'processing', 5, 'Resolving YouTube audio stream', signal);
-    const audioUrl = await getYouTubeAudioUrl(job.data.url, signal);
+    const { audioUrl, duration } = await getYouTubeAudioInfo(job.data.url, signal);
     assertJobRunning(signal);
     await updatePodcastProgress(podcast, job, 'processing', 15, 'Checking the YouTube audio stream', signal);
     const result = await transcribeYouTubeAudioStream(audioUrl, signal, ({ progress, message }) => (
       updatePodcastProgress(podcast, job, 'processing', progress, message, signal)
-    ));
+    ), duration);
     assertJobRunning(signal);
     if (!result.transcript) throw new Error(`${result.providers.join(' and ')} returned an empty transcript`);
     await Podcast.findByIdAndUpdate(podcast._id, {

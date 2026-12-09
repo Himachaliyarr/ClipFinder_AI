@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { combineChunkResults, forEachConcurrent, getChunkedTranscriptionProgress, getPcmStreamProgress, groupTranscriptSegments, parseDeepgramResponse, parseSarvamResponse, reconcileChunkSpeakerIds, removeTranscriptOverlap, transcribeAudioChunk } from '../src/services/deepgram.js';
+import { combineChunkResults, forEachConcurrent, getChunkedTranscriptionProgress, getPcmStreamProgress, getYouTubeTranscriptionProgress, groupTranscriptSegments, parseDeepgramResponse, parseSarvamResponse, reconcileChunkSpeakerIds, removeTranscriptOverlap, transcribeAudioChunk } from '../src/services/deepgram.js';
 
 test('parses word timings and applies chunk offsets', () => {
   const parsed = parseDeepgramResponse({
@@ -101,6 +101,14 @@ test('advances YouTube progress while FFmpeg is extracting a chunk', () => {
   assert.equal(getPcmStreamProgress(0, bytesPerChunk, bytesPerChunk), 22);
   assert.equal(getPcmStreamProgress(1, 0, bytesPerChunk), 23);
   assert.equal(getPcmStreamProgress(30, bytesPerChunk, bytesPerChunk), 90);
+});
+
+test('tracks YouTube transcription progress against the source duration beyond 90 percent', () => {
+  const bytesPerChunk = 16000 * 2 * 120;
+
+  assert.equal(getPcmStreamProgress(30, 0, bytesPerChunk, 3600), 30);
+  assert.equal(getYouTubeTranscriptionProgress(1800, 3600), 57);
+  assert.equal(getYouTubeTranscriptionProgress(3600, 3600), 95);
 });
 
 test('advances long-audio transcription by one percent per completed chunk when there are 75 chunks', () => {

@@ -30,11 +30,27 @@ export function normalizeYouTubeUrl(value) {
 export function youtubeAudioUrlOptions() {
   return {
     format: 'bestaudio/best',
-    getUrl: true,
+    dumpSingleJson: true,
+    noDownload: true,
     noPlaylist: true,
     noWarnings: true,
     quiet: true,
     jsRuntimes: 'node',
+  };
+}
+
+export function parseYouTubeAudioInfo(output) {
+  const info = JSON.parse(output);
+  const audioUrl = info.requested_downloads?.find(download => download.url)?.url || info.url;
+  let parsed;
+  try { parsed = new URL(audioUrl); } catch { parsed = null; }
+  if (!parsed || parsed.protocol !== 'https:' || !parsed.hostname.toLowerCase().endsWith('.googlevideo.com')) {
+    throw new Error('YouTube did not return a supported audio stream URL');
+  }
+  const duration = Number(info.duration);
+  return {
+    audioUrl,
+    duration: Number.isFinite(duration) && duration > 0 ? duration : null,
   };
 }
 
@@ -72,7 +88,7 @@ export async function downloadYouTubeVideo(url, outputPath, signal) {
   }
 }
 
-export async function getYouTubeAudioUrl(url, signal) {
+export async function getYouTubeAudioInfo(url, signal) {
   if (signal?.aborted) throw signal.reason || new Error('YouTube audio lookup cancelled');
   const subprocess = youtubeDl.exec(url, youtubeAudioUrlOptions(), { windowsHide: true });
   const stopLookup = () => subprocess.kill();
@@ -84,13 +100,7 @@ export async function getYouTubeAudioUrl(url, signal) {
   }, 30000);
   try {
     const { stdout } = await subprocess;
-    const audioUrl = stdout.trim().split(/\r?\n/)[0];
-    let parsed;
-    try { parsed = new URL(audioUrl); } catch { parsed = null; }
-    if (!parsed || parsed.protocol !== 'https:' || !parsed.hostname.toLowerCase().endsWith('.googlevideo.com')) {
-      throw new Error('YouTube did not return a supported audio stream URL');
-    }
-    return audioUrl;
+    return parseYouTubeAudioInfo(stdout);
   } catch (error) {
     if (signal?.aborted) throw signal.reason || error;
     if (timedOut) throw new Error('YouTube audio URL lookup timed out after 30 seconds', { cause: error });

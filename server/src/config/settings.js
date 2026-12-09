@@ -130,7 +130,7 @@ export const config = Object.freeze({
     return (process.env.STT_PROVIDER || "deepgram").toLowerCase();
   },
   get workerConcurrency() {
-    return positiveInteger("WORKER_CONCURRENCY", 2);
+    return positiveInteger("WORKER_CONCURRENCY", 1);
   },
 });
 

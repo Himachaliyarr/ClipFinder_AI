@@ -250,9 +250,19 @@ function pcmToWav(pcm){
   pcm.copy(wav,44);
   return wav;
 }
-export function getPcmStreamProgress(chunksYielded,pendingBytes,bytesPerChunk){
+export function getPcmStreamProgress(chunksYielded,pendingBytes,bytesPerChunk,totalDuration){
+  if(Number.isFinite(totalDuration)&&totalDuration>0){
+    const receivedSeconds=(chunksYielded*bytesPerChunk+pendingBytes)/PCM_BYTES_PER_SECOND;
+    return Math.min(30,20+Math.floor(Math.min(receivedSeconds/totalDuration,1)*10));
+  }
   const chunkFraction=Math.min(pendingBytes/bytesPerChunk,1);
   return Math.min(90,20+chunksYielded*3+Math.floor(chunkFraction*2));
+}
+export function getYouTubeTranscriptionProgress(completedSeconds,totalDuration){
+  if(Number.isFinite(totalDuration)&&totalDuration>0){
+    return Math.min(95,20+Math.floor(Math.min(completedSeconds/totalDuration,1)*75));
+  }
+  return Math.min(90,20+Math.floor(completedSeconds/120)*3);
 }
 export function getChunkedTranscriptionProgress(completedChunks,totalChunks){
   if(!Number.isSafeInteger(completedChunks)||completedChunks<0
@@ -300,7 +310,7 @@ export async function forEachConcurrent(iterable,concurrency,processItem,onCompl
     throw firstError;
   }
 }
-async function* streamPcmChunks(audioUrl,signal,chunkSeconds,overlapSeconds=0){
+async function* streamPcmChunks(audioUrl,signal,chunkSeconds,overlapSeconds=0,totalDuration){
   const child=spawn(ffmpegPath,['-nostdin','-v','error','-rw_timeout','30000000','-i',audioUrl,'-vn','-ac','1','-ar',String(SAMPLE_RATE),'-f','s16le','-acodec','pcm_s16le','pipe:1'],{
     windowsHide:true,
     stdio:['ignore','pipe','ignore'],
@@ -321,7 +331,7 @@ async function* streamPcmChunks(audioUrl,signal,chunkSeconds,overlapSeconds=0){
   let chunksYielded=0;
   let lastReportedProgress=20;
   const reportProgress=async()=>{
-    const progress=getPcmStreamProgress(chunksYielded,pending.length,bytesPerChunk);
+    const progress=getPcmStreamProgress(chunksYielded,pending.length,bytesPerChunk,totalDuration);
     if(progress<=lastReportedProgress) return null;
     lastReportedProgress=progress;
     return {
@@ -425,7 +435,7 @@ export async function transcribeLongAudio(audioPath,workDir,signal,onProgress){
   await onProgress?.({progress:98,message:'Combining transcript results'});
   return combineChunkResults(results,duration);
 }
-export async function transcribeYouTubeAudioStream(audioUrl,signal,onProgress){
+export async function transcribeYouTubeAudioStream(audioUrl,signal,onProgress,totalDuration){
   requireProviderKeys();
   const controller=new AbortController();
   const cancel=()=>controller.abort(signal.reason||new Error('YouTube transcription cancelled'));
@@ -439,6 +449,7 @@ export async function transcribeYouTubeAudioStream(audioUrl,signal,onProgress){
     const rawResults=[];
     let completedChunks=0;
     let scheduledChunks=0;
+    let completedAudioSeconds=0;
     let duration=0;
     let lastReportedProgress=0;
     const reportProgress=async update=>{
@@ -447,7 +458,7 @@ export async function transcribeYouTubeAudioStream(audioUrl,signal,onProgress){
     };
     await reportProgress({progress:20,message:'Streaming YouTube audio'});
     await forEachConcurrent(
-      streamPcmChunks(audioUrl,controller.signal,chunkSeconds,overlapSeconds),
+      streamPcmChunks(audioUrl,controller.signal,chunkSeconds,overlapSeconds,totalDuration),
       YOUTUBE_TRANSCRIPTION_CONCURRENCY,
       async chunk=>{
         if(chunk.type==='progress') return chunk;
@@ -468,7 +479,14 @@ export async function transcribeYouTubeAudioStream(audioUrl,signal,onProgress){
         return {
           type:'transcription',
           chunkIndex,
-          chunk:{offset,uniqueStart,duration:chunkDuration},
+          chunk:{
+            offset,
+            uniqueStart,
+            duration:chunkDuration,
+            uniqueDuration:Number.isFinite(totalDuration)
+              ? Math.max(0,Math.min(chunkDuration,totalDuration-uniqueStart))
+              : chunkDuration
+          },
           result
         };
       },
@@ -479,8 +497,14 @@ export async function transcribeYouTubeAudioStream(audioUrl,signal,onProgress){
         }
         rawResults[processed.chunkIndex]={chunk:processed.chunk,result:processed.result};
         completedChunks++;
+        completedAudioSeconds+=Number.isFinite(totalDuration)
+          ? processed.chunk.uniqueDuration
+          : processed.chunk.duration;
         await reportProgress({
-          progress:Math.min(90,20+completedChunks*3),
+          progress:getYouTubeTranscriptionProgress(
+            Number.isFinite(totalDuration)?completedAudioSeconds:completedChunks*120,
+            totalDuration
+          ),
           message:`Transcribed ${completedChunks} audio segments`
         });
       },
@@ -490,6 +514,7 @@ export async function transcribeYouTubeAudioStream(audioUrl,signal,onProgress){
       }
     );
     if(!rawResults.length) throw new Error('No audio could be read from the YouTube link');
+    await reportProgress({progress:98,message:'Combining transcript results'});
 
     const results=[];
     let previousOverlapSegments=[];
