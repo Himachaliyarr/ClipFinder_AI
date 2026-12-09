@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle, PlayCircle, Trash2 } from 'lucide-react';
 import { formatClipTimecode, formatTranscriptTimestamp, getTranscriptLinesInRange, parseClipTimecode } from '../utils/transcript.js';
+import BufferedVideo from '../components/BufferedVideo.jsx';
 import PodcastJobProgress, {
   canRestartPodcastJob,
   isPodcastJobActive,
@@ -969,13 +970,10 @@ export default function PodcastDetailPage() {
                   </>
                 ) : (
                   <>
-                    <video
+                    <BufferedVideo
                       key={previewSource.url}
                       src={previewSource.url}
-                      controls
-                      autoPlay
-                      preload="metadata"
-                      playsInline
+                      ariaLabel={`${previewSource.title} source preview`}
                       onLoadedMetadata={event => { event.currentTarget.currentTime = previewSource.start; }}
                       onTimeUpdate={event => {
                         if (event.currentTarget.currentTime >= previewSource.end) event.currentTarget.pause();
@@ -994,7 +992,10 @@ export default function PodcastDetailPage() {
                   <h3>Rendered clip preview</h3>
                   <button type="button" className="secondary" onClick={() => setRenderedPreviewUrl(null)}>Close preview</button>
                 </div>
-                <video src={renderedPreviewUrl} controls autoPlay />
+                <BufferedVideo
+                  src={renderedPreviewUrl}
+                  ariaLabel="Rendered clip preview"
+                />
               </section>
             </div>
           )}

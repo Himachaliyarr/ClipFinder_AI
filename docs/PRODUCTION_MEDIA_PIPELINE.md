@@ -15,7 +15,7 @@ npm run worker
 For production, run `npm run start` and `npm run worker` as separate supervised processes (systemd, PM2, Kubernetes, etc.). Redis must be persistent and reachable by both API and workers. BullMQ retries transcription jobs up to three times with exponential backoff and render jobs twice. Worker concurrency is controlled by `WORKER_CONCURRENCY`.
 Podcast records persist job ID, percentage and stage text so the dashboard can refresh progress after navigation or reload. Render status/progress/errors are stored on each clip.
 
-Uploads use resumable 4 MiB chunks by default (`UPLOAD_CHUNK_BYTES` can override this). Failed chunks can be retried without resending the full file. Uploaded source previews support HTTP byte ranges for progressive playback and seeking. Transcription starts after the complete file has been uploaded and verified; partial media is not transcribed because common video containers may not be decodable until upload completion.
+Uploads use resumable 4 MiB chunks by default (`UPLOAD_CHUNK_BYTES` can override this). Failed chunks can be retried without resending the full file. Source and rendered video previews use short-lived signed URLs and HTTP byte ranges for progressive playback and seeking; preview requests are streamed directly rather than buffered into a full in-memory blob. Transcription starts after the complete file has been uploaded and verified; partial media is not transcribed because common video containers may not be decodable until upload completion.
 
 ## Transcription jobs
 

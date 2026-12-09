@@ -905,8 +905,9 @@ r.post('/:id/source-preview', auth, wrap(async (req, res) => {
   const previewToken = jwt.sign(
     { purpose: 'clip-source-preview', podcastId: podcast.id, userId: req.user.id },
     config.jwtSecret,
-    { expiresIn: '5m' }
+    { expiresIn: '6h' }
   );
+  await Activity.create({ user: req.user.id, action: 'source_preview_accessed', entityType: 'Podcast', entityId: podcast._id });
   res.json({ url: `/api/podcasts/${podcast.id}/source?previewToken=${encodeURIComponent(previewToken)}` });
 }));
 r.get('/:id/thumbnail', auth, wrap(async (req, res) => {
@@ -958,7 +959,6 @@ r.get('/:id/source', wrap(async (req, res) => {
   if (!resolved.startsWith(rootPrefix)) return res.status(403).json({ error: 'Invalid media source path' });
   res.set('Cache-Control', 'private, no-store');
   res.set('Accept-Ranges', 'bytes');
-  await Activity.create({ user: user._id, action: 'source_preview_accessed', entityType: 'Podcast', entityId: podcast._id });
   res.type(path.extname(resolved)).sendFile(resolved, err => {
     if (err && !res.headersSent) res.status(404).json({ error: 'Source media file not found' });
   });
@@ -1333,6 +1333,43 @@ r.post('/clips/:clipId/render', auth, allow('admin','editor'), wrap(async (req, 
   clip.renderError = undefined;
   await clip.save();
   res.status(202).json({ message: 'Render queued', jobId: job.id, clipId: clip.id });
+}));
+r.post('/clips/:clipId/render-preview', auth, wrap(async (req, res) => {
+  if (!validId(req.params.clipId)) return res.status(400).json({ error: 'Invalid clip id' });
+  const clip = await Clip.findById(req.params.clipId);
+  if (!clip?.renderPath) return res.status(404).json({ error: 'No rendered version available' });
+  const resolved = path.resolve(clip.renderPath);
+  if (!resolved.startsWith(path.resolve(root) + path.sep)) return res.status(403).json({ error: 'Invalid render path' });
+  const previewToken = jwt.sign(
+    { purpose: 'clip-render-preview', clipId: clip.id, userId: req.user.id },
+    config.jwtSecret,
+    { expiresIn: '6h' }
+  );
+  await Activity.create({ user: req.user.id, action: 'render_accessed', entityType: 'Clip', entityId: clip._id, details: { renderVersion: clip.renderVersion } });
+  res.json({ url: `/api/podcasts/clips/${clip.id}/render-preview?previewToken=${encodeURIComponent(previewToken)}` });
+}));
+r.get('/clips/:clipId/render-preview', wrap(async (req, res) => {
+  if (!validId(req.params.clipId)) return res.status(400).json({ error: 'Invalid clip id' });
+  let claims;
+  try {
+    claims = jwt.verify(String(req.query.previewToken || ''), config.jwtSecret);
+  } catch {
+    return res.status(401).json({ error: 'Rendered preview link is invalid or expired' });
+  }
+  if (claims.purpose !== 'clip-render-preview' || claims.clipId !== req.params.clipId) {
+    return res.status(403).json({ error: 'Rendered preview link is not valid for this clip' });
+  }
+  const user = await User.findById(claims.userId).select('_id');
+  if (!user) return res.status(401).json({ error: 'User not found' });
+  const clip = await Clip.findById(req.params.clipId);
+  if (!clip?.renderPath) return res.status(404).json({ error: 'No rendered version available' });
+  const resolved = path.resolve(clip.renderPath);
+  if (!resolved.startsWith(path.resolve(root) + path.sep)) return res.status(403).json({ error: 'Invalid render path' });
+  res.set('Cache-Control', 'private, no-store');
+  res.set('Accept-Ranges', 'bytes');
+  res.type(path.extname(resolved)).sendFile(resolved, err => {
+    if (err && !res.headersSent) res.status(404).json({ error: 'Rendered file not found' });
+  });
 }));
 r.get('/clips/:clipId/render', auth, wrap(async (req, res) => {
   if (!validId(req.params.clipId)) return res.status(400).json({ error: 'Invalid clip id' });

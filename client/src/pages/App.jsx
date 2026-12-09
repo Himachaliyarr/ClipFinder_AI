@@ -1458,10 +1458,8 @@ export default function App() {
 
   async function previewClip(id) {
     try {
-      const response = await api.get(`/podcasts/clips/${id}/render`, {
-        responseType: "blob",
-      });
-      return URL.createObjectURL(response.data);
+      const { data } = await api.post(`/podcasts/clips/${id}/render-preview`);
+      return data.url;
     } catch (e) {
       setError(e.response?.data?.error || "Rendered preview unavailable");
       return null;

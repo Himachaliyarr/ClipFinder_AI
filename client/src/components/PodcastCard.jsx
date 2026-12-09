@@ -9,6 +9,7 @@ import {
   Play,
 } from "lucide-react";
 import api from "../services/apiClient.js";
+import BufferedVideo from "./BufferedVideo.jsx";
 import PodcastJobProgress, {
   canRestartPodcastJob,
   isPodcastJobActive,
@@ -489,13 +490,10 @@ export default function PodcastCard({
                     </p>
                   </>
                 ) : (
-                  <video
+                  <BufferedVideo
                     key={previewSource?.url}
                     src={previewSource?.url}
-                    controls
-                    autoPlay
-                    playsInline
-                    aria-label={`${podcast.title} source video`}
+                    ariaLabel={`${podcast.title} source video`}
                     onError={() =>
                       setPreviewError("The uploaded source video could not be played.")
                     }
