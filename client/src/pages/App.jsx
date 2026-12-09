@@ -668,8 +668,14 @@ export default function App() {
   );
   useEffect(() => {
     if (!token || page !== "dashboard" || !hasActivePodcastJobs) return;
-    // Poll only while visible dashboard jobs are active, then stop the timer.
-    const timer = setInterval(() => load(), 1000);
+    let loading = false;
+    const timer = setInterval(() => {
+      if (loading) return;
+      loading = true;
+      load().finally(() => {
+        loading = false;
+      });
+    }, 5000);
     return () => clearInterval(timer);
   }, [token, page, hasActivePodcastJobs]);
 
@@ -700,18 +706,51 @@ export default function App() {
         !hasStoryMomentJob)
     )
       return;
-    const timer = setInterval(() => {
-      refresh().catch((e) =>
-        setError(e.response?.data?.error || "Could not refresh job status"),
-      );
-    }, 1000);
-    return () => clearInterval(timer);
+    let active = true;
+    let refreshing = false;
+    let lastPollError = "";
+    const timer = setInterval(async () => {
+      if (refreshing || !selected?._id) return;
+      refreshing = true;
+      try {
+        const previous = selected;
+        const podcast = (await api.get(`/podcasts/${previous._id}`)).data;
+        if (!active) return;
+        let nextClips;
+        if (
+          hasRenderJobs ||
+          (isPodcastJobActive(previous.status) && !isPodcastJobActive(podcast.status))
+        ) {
+          nextClips = await fetchAllPages(`/podcasts/${podcast._id}/clips`);
+        }
+        if (!active) return;
+        setSelected(podcast);
+        setPodcasts((current) =>
+          current.map((item) => item._id === podcast._id ? { ...item, ...podcast } : item),
+        );
+        if (nextClips) setClips(nextClips);
+        if (lastPollError) {
+          setError((current) => current === lastPollError ? "" : current);
+          lastPollError = "";
+        }
+      } catch (e) {
+        if (active) {
+          lastPollError = e.response?.data?.error || "Could not refresh job status";
+          setError(lastPollError);
+        }
+      } finally {
+        refreshing = false;
+      }
+    }, 5000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, [
     token,
     page,
     selected?._id,
     selected?.status,
-    selected?.jobProgress,
     hasRenderJobs,
     hasOpusClipJob,
     hasStoryMomentJob,

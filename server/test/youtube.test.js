@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeYouTubeUrl, parseYouTubeAudioInfo, youtubeAudioUrlOptions, youtubeVideoDownloadOptions } from '../src/services/youtube.js';
+import { formatYouTubeDlError, normalizeYouTubeUrl, parseYouTubeAudioInfo, youtubeAudioUrlOptions, youtubeVideoDownloadOptions } from '../src/services/youtube.js';
 
 test('accepts supported YouTube video URLs and rejects other hosts', () => {
   assert.equal(
@@ -32,6 +32,17 @@ test('extracts a validated audio stream URL and duration from YouTube metadata',
   assert.throws(() => parseYouTubeAudioInfo(JSON.stringify({
     url: 'https://example.com/audio',
   })), /supported audio stream URL/);
+});
+
+test('surfaces yt-dlp stderr while redacting URL query strings', () => {
+  const message = formatYouTubeDlError({
+    message: 'yt-dlp failed',
+    stderr: 'ERROR: https://example.com/watch?v=video&token=secret\nTry again',
+  }, 'YouTube video download');
+
+  assert.match(message, /ERROR:/);
+  assert.match(message, /Try again/);
+  assert.doesNotMatch(message, /secret/);
 });
 
 test('configures a single-video YouTube download for local rendering', () => {

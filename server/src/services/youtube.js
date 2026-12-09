@@ -66,6 +66,30 @@ export function youtubeVideoDownloadOptions(outputPath) {
   };
 }
 
+export function formatYouTubeDlError(error, operation) {
+  const stderr = typeof error?.stderr === 'string' ? error.stderr.trim() : '';
+  if (!stderr) return error?.message || `${operation} failed`;
+
+  const details = stderr
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .slice(-8)
+    .join('\n')
+    .replace(/https?:\/\/[^\s"'<>]+/g, value => {
+      const trailing = value.match(/[),.;]+$/)?.[0] || '';
+      const candidate = value.slice(0, value.length - trailing.length);
+      try {
+        const url = new URL(candidate);
+        if (url.search) url.search = '?[redacted]';
+        return `${url.toString()}${trailing}`;
+      } catch {
+        return `[URL redacted]${trailing}`;
+      }
+    })
+    .slice(0, 1200);
+  return `${operation} failed: ${details}`;
+}
+
 export async function downloadYouTubeVideo(url, outputPath, signal) {
   const normalizedUrl = normalizeYouTubeUrl(url);
   if (!normalizedUrl) throw new Error('A valid YouTube video link is required to render this clip');
@@ -82,7 +106,7 @@ export async function downloadYouTubeVideo(url, outputPath, signal) {
   } catch (error) {
     await fs.rm(outputPath, { force: true });
     if (signal?.aborted) throw signal.reason || error;
-    throw error;
+    throw new Error(formatYouTubeDlError(error, 'YouTube video download'), { cause: error });
   } finally {
     signal?.removeEventListener('abort', stopDownload);
   }
@@ -105,7 +129,7 @@ export async function getYouTubeAudioInfo(url, signal) {
     if (signal?.aborted) throw signal.reason || error;
     if (timedOut) throw new Error('YouTube audio URL lookup timed out after 30 seconds', { cause: error });
     if (error.message === 'YouTube did not return a supported audio stream URL') throw error;
-    throw new Error('Could not resolve the YouTube audio stream', { cause: error });
+    throw new Error(formatYouTubeDlError(error, 'Could not resolve the YouTube audio stream'), { cause: error });
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener('abort', stopLookup);
