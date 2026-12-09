@@ -11,6 +11,6 @@ export const MAX_RESUMABLE_UPLOAD_BYTES = positiveInteger(
 );
 export const UPLOAD_CHUNK_BYTES = positiveInteger(
   "UPLOAD_CHUNK_BYTES",
-  16 * 1024 ** 2,
+  4 * 1024 ** 2,
   MAX_RESUMABLE_UPLOAD_BYTES,
 );

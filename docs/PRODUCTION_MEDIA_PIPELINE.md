@@ -15,6 +15,8 @@ npm run worker
 For production, run `npm run start` and `npm run worker` as separate supervised processes (systemd, PM2, Kubernetes, etc.). Redis must be persistent and reachable by both API and workers. BullMQ retries transcription jobs up to three times with exponential backoff and render jobs twice. Worker concurrency is controlled by `WORKER_CONCURRENCY`.
 Podcast records persist job ID, percentage and stage text so the dashboard can refresh progress after navigation or reload. Render status/progress/errors are stored on each clip.
 
+Uploads use resumable 4 MiB chunks by default (`UPLOAD_CHUNK_BYTES` can override this). Failed chunks can be retried without resending the full file. Uploaded source previews support HTTP byte ranges for progressive playback and seeking. Transcription starts after the complete file has been uploaded and verified; partial media is not transcribed because common video containers may not be decodable until upload completion.
+
 ## Transcription jobs
 
 `POST /api/podcasts/:id/transcribe` creates a `transcribe-podcast` job. The worker prioritizes an explicit master mix, otherwise extracts mono 16 kHz audio from the first video source, falling back to a mic track only when no video/mix is available. By default, 25-second audio chunks are transcribed with Deepgram Nova-3; word timings are grouped into sentence-level transcript segments and split at speaker changes. Set `DEEPGRAM_API_KEY` in the server's root `.env` file. Sarvam is optional: set `STT_PROVIDER=both`, `SARVAM_API_KEY`, and optionally `SARVAM_MODE` (defaults to `codemix`) to run it alongside Deepgram.

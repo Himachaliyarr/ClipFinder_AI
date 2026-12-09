@@ -974,6 +974,8 @@ export default function PodcastDetailPage() {
                       src={previewSource.url}
                       controls
                       autoPlay
+                      preload="metadata"
+                      playsInline
                       onLoadedMetadata={event => { event.currentTarget.currentTime = previewSource.start; }}
                       onTimeUpdate={event => {
                         if (event.currentTarget.currentTime >= previewSource.end) event.currentTarget.pause();

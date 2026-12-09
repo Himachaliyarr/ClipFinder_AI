@@ -957,6 +957,7 @@ r.get('/:id/source', wrap(async (req, res) => {
   const rootPrefix = root.endsWith(path.sep) ? root : `${root}${path.sep}`;
   if (!resolved.startsWith(rootPrefix)) return res.status(403).json({ error: 'Invalid media source path' });
   res.set('Cache-Control', 'private, no-store');
+  res.set('Accept-Ranges', 'bytes');
   await Activity.create({ user: user._id, action: 'source_preview_accessed', entityType: 'Podcast', entityId: podcast._id });
   res.type(path.extname(resolved)).sendFile(resolved, err => {
     if (err && !res.headersSent) res.status(404).json({ error: 'Source media file not found' });
