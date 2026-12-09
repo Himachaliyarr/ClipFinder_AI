@@ -49,7 +49,7 @@ test('configures a single-video YouTube download for local rendering', () => {
   const options = youtubeVideoDownloadOptions('source.mp4');
 
   assert.equal(options.output, 'source.mp4');
-  assert.equal(options.format, 'best[ext=mp4]/best');
+  assert.equal(options.format, 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best');
   assert.equal(options.mergeOutputFormat, 'mp4');
   assert.equal(options.noPlaylist, true);
   assert.equal(options.jsRuntimes, 'node');

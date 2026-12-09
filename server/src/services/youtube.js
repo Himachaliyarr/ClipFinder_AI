@@ -56,7 +56,7 @@ export function parseYouTubeAudioInfo(output) {
 
 export function youtubeVideoDownloadOptions(outputPath) {
   return {
-    format: 'best[ext=mp4]/best',
+    format: 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best',
     output: outputPath,
     mergeOutputFormat: 'mp4',
     noPlaylist: true,
